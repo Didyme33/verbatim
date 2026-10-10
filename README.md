@@ -1,0 +1,128 @@
+# Verbatim
+
+**Dictaphone, transcription, traduction et résumé — 100 % hors ligne, sur Android.**
+
+Verbatim enregistre, transcrit en direct, traduit, lit à voix haute et résume, sans jamais envoyer l'audio ni le texte hors du téléphone. Pensé pour un Pixel sous GrapheneOS, **sans aucun service Google** : c'est l'Enregistreur de Google, à sa sauce, et en local.
+
+> Application personnelle, non publiée sur un store.
+
+---
+
+## Ce que fait l'application
+
+| | |
+|---|---|
+| 🎙️ **Enregistrer** | Démarrage immédiat, audio compressé en Opus, forme d'onde réelle (crêtes en dB), repères posés pendant l'enregistrement. |
+| ✍️ **Transcrire en direct** | Texte qui s'affiche pendant qu'on parle, puis une **passe finale** plus précise et ponctuée une fois l'enregistrement terminé. |
+| 📥 **Importer** | Fichiers audio partagés depuis une autre app, avec choix de la langue. |
+| 🔁 **Relire** | Lecture synchronisée (le mot entendu est souligné), correction du texte, recherche plein texte dans toute la bibliothèque. |
+| 🌍 **Traduire** | En direct (écran partagé original / traduction) ou après coup ; vues Original · Traduction · Côte à côte ; retraduction « précision maximale » en option. |
+| 🗣️ **Converser** | Mode face à face : chacun son micro, sa langue, et la traduction lue à voix haute. |
+| 📝 **Résumer** | Résumé structuré d'une réunion, d'une note vocale ou d'une conversation, sur le **GPU** du téléphone (ou le CPU, au choix). |
+| 🌙 **Carnet de nuit** | Thème papier/encre clair, et son pendant sombre. |
+
+**11 langues** : français, anglais, espagnol, allemand, italien, portugais, polonais, tchèque, ukrainien, néerlandais, russe — en transcription, en traduction (toutes les paires) et en voix.
+
+---
+
+## Confidentialité
+
+- **Rien ne sort du téléphone.** L'audio, les transcriptions, les traductions et les résumés restent sur l'appareil.
+- **Le réseau ne sert qu'à télécharger les modèles**, depuis Hugging Face, avec vérification **SHA-256** de chaque fichier.
+- **Aucun service Google, aucune télémétrie**, aucun SDK qui appelle le réseau.
+- Les modèles s'installent à la demande, langue par langue, depuis l'écran *Langues et modèles*.
+
+---
+
+## Moteurs et modèles
+
+| Rôle | Moteur | Modèle |
+|---|---|---|
+| Transcription en direct | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Kroko streaming (FR, EN, DE, ES) ; Parakeet v3 par pauses pour les autres langues |
+| Transcription finale | sherpa-onnx | NVIDIA Parakeet TDT 0.6B v3 |
+| Précision maximale (option) | sherpa-onnx | Cohere Transcribe 2B |
+| Détection de parole | sherpa-onnx | Silero VAD (+ contrôle de gain automatique) |
+| Traduction | [Bergamot](https://github.com/mozilla/translations) (Mozilla, natif) | Modèles Firefox Translations, pivot par l'anglais |
+| Traduction « précision max. » (option) | [llama.cpp](https://github.com/ggml-org/llama.cpp) | TranslateGemma 4B (Q4_K_M) |
+| Synthèse vocale | sherpa-onnx | Voix Piper (55 voix, 11 langues) |
+| Résumé | [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) (GPU ou CPU) | Gemma 4 E2B |
+
+Le catalogue complet (≈ 95 entrées, URL, tailles, empreintes) est généré par `bench-src/gen_catalog.py` dans `app/src/main/assets/catalog.json`.
+
+### Quelques mesures
+
+Taux d'erreur de mots en français (FLEURS, 20 phrases) :
+
+| Cohere 2B | Parakeet v3 | Kroko | Whisper small |
+|---|---|---|---|
+| **6,9 %** | 9,8 % | 12,2 % | 16,7 % |
+
+Traduction (chrF moyen sur 110 paires, 100 phrases FLEURS) : **Bergamot 54,3** · Opus-MT 51,7 · NLLB 600M 51,7. Sur le Pixel, Parakeet transcrit environ **12× plus vite que le temps réel**.
+
+---
+
+## Architecture
+
+```
+app/src/main/java/com/didyme/verbatim/
+├── engine/     Moteurs : catalogue et téléchargements (ModelStore), décodage audio,
+│               VAD + segmentation, transcripteurs, Bergamot, Piper (Speech),
+│               llama.cpp (Llm), LiteRT-LM (LiteLlm), Summarizer, SummaryText
+├── recorder/   Enregistrement, passe finale reprenable, services de premier plan,
+│               traduction, conversation, résumé (SummaryService)
+├── data/       Room (bibliothèque, segments, repères, traductions, résumés, FTS4), réglages
+├── ui/         Jetpack Compose : bibliothèque, enregistrement, lecteur, conversation,
+│               réglages, langues
+└── bench/      « Labo » : banc d'essai embarqué (vitesse, mémoire, qualité sur le téléphone)
+
+native/
+├── llama/      JNI llama.cpp (préremplissage par blocs, rappels au fil de l'eau, arrêt immédiat)
+└── bergamot/   JNI Bergamot (service unique, ruy sur ARM)
+
+bench-src/      Outils PC : génération du catalogue, téléchargement, bancs WER/chrF, corpus FLEURS
+libs/           API Kotlin de sherpa-onnx
+```
+
+Principes : le moteur est mesuré avant d'écrire l'interface, chaque écran est maquetté et validé avant d'être codé, et les chiffres viennent de mesures, pas d'intuitions.
+
+---
+
+## Compiler
+
+**Prérequis** : JDK 17, SDK Android (compileSdk 35, minSdk 29). Gradle 8.14.3 est fourni par le wrapper.
+
+```sh
+# APK de test (arm64 + x86_64 pour l'émulateur)
+./gradlew assembleDebug
+
+# APK release pour le téléphone (arm64 seul, minifié)
+./gradlew -Ppixel assembleRelease
+
+# Tests JVM (WER, rééchantillonnage, gabarits de prompt, analyse des résumés…)
+./gradlew testDebugUnitTest
+```
+
+Avant un build, régénérer les données du Labo :
+
+```sh
+(cd bench-src && python3 export.py)
+```
+
+Les bibliothèques natives sont déjà compilées dans `app/src/main/jniLibs/`. Pour les reconstruire (NDK 29, CMake 3.31) :
+
+```sh
+native/llama/build.sh       # source llama.cpp : $LLAMA_SRC (défaut /data/src/llama.cpp)
+native/bergamot/build.sh    # source : mozilla/translations/inference
+```
+
+> L'APK release est signé avec la clé de debug (usage personnel).
+
+---
+
+## Pile technique
+
+Kotlin 2.4 · Jetpack Compose (Material 3) · Room 2.8 · Coroutines · AGP 8.13 · sherpa-onnx 1.13.8 · LiteRT-LM 0.18 · llama.cpp · Bergamot · NDK 29
+
+## Licences des composants
+
+sherpa-onnx, LiteRT-LM et Gemma 4 : Apache 2.0 · llama.cpp : MIT · Bergamot : MPL 2.0. Chaque modèle téléchargé garde sa propre licence (voir sa fiche Hugging Face).
