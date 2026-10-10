@@ -1,0 +1,60 @@
+package com.didyme.verbatim.engine
+
+/**
+ * Choix des modèles d'après les mesures (26/09/2026).
+ * Précision (WER, 20 phrases FLEURS, mesurée sur PC — identique sur le téléphone) :
+ *                 FR     EN     DE     PL     CS
+ *   cohere-2b     6,9    8,0    4,8   10,2     —    (2,9 Go, vitesse Pixel à mesurer)
+ *   parakeet-v3   9,8   10,0    5,8    9,2   24,9
+ *   canary-180m   9,8   19,8    7,3     —      —
+ *   kroko-*      12,2   14,1    7,3     —      —    (streaming)
+ *   qwen3-0.6b   14,3    6,4   11,4   50,5   64,4   (lent)
+ * Vitesse Pixel 9 Pro XL (RTF, FR, 4 threads) : kroko 0,16 · parakeet 0,20 · canary 0,32 · whisper-small 0,90.
+ * → live : Kroko (texte en continu) en FR/EN/DE/ES, Parakeet ailleurs ;
+ * 06/10/2026 : ES, IT, PT, NL, UK, RU ajoutés (Parakeet v3 ; Kroko ES non mesuré).
+ *   finale : Parakeet (aussi précis que Canary en FR, meilleur ailleurs, plus rapide) ;
+ *   Cohere si installé et validé sur le téléphone.
+ */
+object ModelChoice {
+    const val THREADS = 4
+
+    fun live(lang: String, installed: List<ModelSpec>): ModelSpec? =
+        pick(lang, installed, listOf("kroko-$lang", "parakeet-v3", "canary-180m"))
+
+    fun final(lang: String, installed: List<ModelSpec>): ModelSpec? =
+        pick(lang, installed, listOf("parakeet-v3", "cohere-2b", "canary-180m"))
+
+    /** Temps de calcul / durée audio mesuré sur le Pixel 9 Pro XL (FR, 4 threads, téléphone froid). */
+    val RTF = mapOf("parakeet-v3" to 0.08, "cohere-2b" to 0.37, "canary-180m" to 0.32, "kroko-fr" to 0.16, "kroko-en" to 0.16, "kroko-de" to 0.16, "kroko-es" to 0.16)
+
+    /** Modèle live « idéal » d'une langue dans le catalogue, installé ou non (écran Langues). */
+    fun liveCandidate(lang: String, catalog: List<ModelSpec>): ModelSpec? =
+        catalog.firstOrNull { it.id == "kroko-$lang" } ?: catalog.firstOrNull { it.id == "parakeet-v3" && lang in it.languages }
+
+    fun finalCandidate(lang: String, catalog: List<ModelSpec>): ModelSpec? =
+        catalog.firstOrNull { it.id == "parakeet-v3" && lang in it.languages }
+
+    const val MAX_PRECISION = "cohere-2b"
+
+    private val RANK = listOf("kroko-fr", "parakeet-v3", "cohere-2b", "kroko-en", "kroko-de", "kroko-es", "canary-180m", "qwen3-0.6b", "omnilingual-300m")
+
+    /** Ordre d'affichage : modèles retenus d'abord, écartés (Whisper) à la fin. */
+    fun rank(id: String) = RANK.indexOf(id).let { if (it < 0) RANK.size + (if (id.startsWith("whisper")) 1 else 0) else it }
+
+    /** Rôle du modèle d'après les mesures, affiché dans la liste. */
+    fun verdict(id: String): String? = when {
+        id.startsWith("kroko") -> "Recommandé : live (texte en continu)"
+        id == "parakeet-v3" -> "Recommandé : transcription finale, et live hors FR/EN/DE/ES (25 langues)"
+        id == "cohere-2b" -> "À l'essai : le plus précis (FR 6,9 %), mais 2,9 Go — vitesse à mesurer"
+        id == "canary-180m" -> "Remplacé par Parakeet (aussi précis en FR, meilleur ailleurs)"
+        id == "qwen3-0.6b" -> "Écarté : lent, et faible en PL/CS"
+        id == "omnilingual-300m" -> "Écarté : 25 % d'erreurs en français"
+        id.startsWith("whisper") -> "Écarté : plus lent et moins précis"
+        id.startsWith("gemma-4") || id.startsWith("qwen3.5") -> "À l'essai : résumés (onglet Résumer), vitesse à mesurer"
+        else -> null
+    }
+
+    private fun pick(lang: String, installed: List<ModelSpec>, order: List<String>): ModelSpec? =
+        order.firstNotNullOfOrNull { id -> installed.firstOrNull { it.id == id && lang in it.languages } }
+            ?: installed.firstOrNull { lang in it.languages && !it.streaming }
+}

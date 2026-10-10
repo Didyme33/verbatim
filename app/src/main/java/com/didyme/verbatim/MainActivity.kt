@@ -1,0 +1,221 @@
+package com.didyme.verbatim
+
+import android.Manifest
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.WindowManager
+import android.widget.Toast
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.BackHandler
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.activity.viewModels
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
+import com.didyme.verbatim.data.Prefs
+import com.didyme.verbatim.recorder.Processor
+import com.didyme.verbatim.recorder.Recorder
+import com.didyme.verbatim.recorder.RecorderState
+import com.didyme.verbatim.recorder.RecordingService
+import com.didyme.verbatim.ui.*
+import kotlinx.coroutines.launch
+
+/** Écrans de l'application (navigation simple, pile gérée à la main). */
+sealed interface Screen {
+    data object Library : Screen
+    data object Recording : Screen
+    data class Player(val id: Long, val atMs: Long?) : Screen
+    data object Languages : Screen
+    data object Settings : Screen
+    data object Lab : Screen
+    data object Conversation : Screen
+}
+
+class MainActivity : ComponentActivity() {
+    private val vm: BenchViewModel by viewModels()
+    private val stack = mutableStateListOf<Screen>(Screen.Library)
+    private var importing by mutableStateOf<Uri?>(null)
+    private var labTab by mutableIntStateOf(0)
+
+    private val pickImport = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { importing = it } }
+    private val pickLabFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(::openLabFile) }
+    private val labMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) vm.startLive() }
+    private val recordPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
+        if (r[Manifest.permission.RECORD_AUDIO] == true) startRecording() else Toast.makeText(this, "Le micro est nécessaire pour enregistrer", Toast.LENGTH_LONG).show()
+    }
+
+    private val conversationMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
+        if (ok) go(Screen.Conversation) else Toast.makeText(this, "Le micro est nécessaire pour la conversation", Toast.LENGTH_LONG).show()
+    }
+
+    private fun openConversation() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) go(Screen.Conversation)
+        else conversationMic.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    private fun go(s: Screen) { stack.add(s) }
+    private fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) else finish() }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        handleShare(intent)
+        lifecycleScope.launch { Processor.get(this@MainActivity).recover() }
+        // Retour dans l'application pendant un enregistrement : on rouvre l'écran d'enregistrement.
+        if (Recorder.get(this).state.value.phase != RecorderState.Phase.IDLE) go(Screen.Recording)
+
+        setContent {
+            val settings by Prefs.get(this).settings.collectAsStateWithLifecycle()
+            val dark = when (settings.theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
+            // Barres système assorties au papier (ou à la nuit).
+            LaunchedEffect(dark) {
+                val p = if (dark) CarnetDark else CarnetLight
+                val style = if (dark) SystemBarStyle.dark(p.paper.toArgb()) else SystemBarStyle.light(p.paper.toArgb(), p.paper.toArgb())
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            VerbatimTheme(dark) {
+                val models by vm.models.collectAsStateWithLifecycle()
+                val rec by Recorder.get(this).state.collectAsStateWithLifecycle()
+                val bench by vm.benchUi.collectAsStateWithLifecycle()
+                val live by vm.liveUi.collectAsStateWithLifecycle()
+                val file by vm.fileUi.collectAsStateWithLifecycle()
+                // Écran allumé pendant l'enregistrement, les mesures et les téléchargements.
+                val busy = rec.phase != RecorderState.Phase.IDLE || bench.running || live.running || file.running || models.any { it.downloading }
+                LaunchedEffect(busy) {
+                    if (busy) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+                Box(Modifier.fillMaxSize().background(Ink.Paper)) {
+                    when (val s = stack.last()) {
+                        Screen.Library -> LibraryScreen(
+                            onOpen = { id, at -> go(Screen.Player(id, at)) },
+                            onRecord = ::requestRecording,
+                            onShowRecording = { go(Screen.Recording) },
+                            onImport = { pickImport.launch(arrayOf("audio/*", "video/*", "application/ogg")) },
+                            onSettings = { go(Screen.Settings) },
+                            onLanguages = { go(Screen.Languages) },
+                            onConversation = ::openConversation,
+                            noModel = models.none { it.installed },
+                        )
+                        Screen.Recording -> RecordingScreen(onBack = ::back, onFinished = { id -> stack.removeAt(stack.lastIndex); go(Screen.Player(id, null)) }, onLanguages = { go(Screen.Languages) })
+                        is Screen.Player -> key(s.id) { PlayerScreen(s.id, s.atMs, onBack = ::back, onLanguages = { go(Screen.Languages) }) }
+                        Screen.Languages -> LanguagesScreen(vm, onBack = ::back, onLab = { labTab = 0; go(Screen.Lab) })
+                        Screen.Settings -> SettingsScreen(vm, onBack = ::back, onLanguages = { go(Screen.Languages) }, onLab = { labTab = 1; go(Screen.Lab) })
+                        Screen.Lab -> Lab()
+                        Screen.Conversation -> ConversationScreen(onBack = ::back, onLanguages = { go(Screen.Languages) })
+                    }
+                    importing?.let { uri ->
+                        ImportSheet(uri, onDismiss = { importing = null }) { lang -> importing = null; import(uri, lang) }
+                    }
+                }
+            }
+        }
+    }
+
+    /** Le Labo : l'ancien banc d'essai (modèles, banc, live, fichier, traduction, résumé), dans son thème sombre d'origine. */
+    @Composable
+    private fun Lab() {
+        BackHandler(onBack = ::back)
+        val bench by vm.benchUi.collectAsStateWithLifecycle()
+        val live by vm.liveUi.collectAsStateWithLifecycle()
+        val file by vm.fileUi.collectAsStateWithLifecycle()
+        val models by vm.models.collectAsStateWithLifecycle()
+        val translate by vm.translateUi.collectAsStateWithLifecycle()
+        val summary by vm.summaryUi.collectAsStateWithLifecycle()
+        MaterialTheme(colorScheme = darkColorScheme(primary = Color(0xFFE8B04A), background = Color(0xFF101012), surface = Color(0xFF101012))) {
+            Scaffold(
+                containerColor = Color(0xFF101012),
+                bottomBar = {
+                    NavigationBar {
+                        listOf("Modèles", "Banc", "Live", "Fichier", "Traduire", "Résumer").forEachIndexed { i, label ->
+                            NavigationBarItem(selected = labTab == i, onClick = { labTab = i }, icon = {}, label = { Text(label) })
+                        }
+                    }
+                },
+            ) { pad ->
+                Box(Modifier.padding(pad).fillMaxSize()) {
+                    when (labTab) {
+                        0 -> ModelsScreen(vm, models)
+                        1 -> BenchScreen(vm, bench, onCopy = ::copyReport, onShare = ::shareReport)
+                        2 -> LiveScreen(vm, live, onStart = ::startLabLive)
+                        3 -> FileScreen(vm, file, onPick = { pickLabFile.launch(arrayOf("audio/*", "video/*")) })
+                        4 -> TranslateScreen(vm, translate)
+                        5 -> SummaryScreen(vm, summary, models)
+                    }
+                }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleShare(intent)
+    }
+
+    /** Fichier audio partagé depuis une autre application, ou ouvert avec Verbatim. */
+    private fun handleShare(intent: Intent?) {
+        val uri = when (intent?.action) {
+            Intent.ACTION_SEND -> if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
+                else @Suppress("DEPRECATION") intent.getParcelableExtra(Intent.EXTRA_STREAM)
+            Intent.ACTION_VIEW -> intent.data
+            else -> null
+        } ?: return
+        importing = uri
+        while (stack.size > 1 && stack.last() != Screen.Recording) stack.removeAt(stack.lastIndex)
+    }
+
+    private fun import(uri: Uri, lang: String) {
+        lifecycleScope.launch {
+            runCatching { Processor.get(this@MainActivity).import(uri, lang) }
+                .onSuccess { id -> go(Screen.Player(id, null)) }
+                .onFailure { Toast.makeText(this@MainActivity, "Import impossible : ${it.message}", Toast.LENGTH_LONG).show() }
+        }
+    }
+
+    private fun requestRecording() {
+        val perms = buildList {
+            add(Manifest.permission.RECORD_AUDIO)
+            if (Build.VERSION.SDK_INT >= 33) add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+        if (perms.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) startRecording()
+        else recordPermissions.launch(perms.toTypedArray())
+    }
+
+    private fun startRecording() {
+        Prefs.get(this).settings.value.let { Recorder.get(this).start(it.language, it.translateTo) }
+        RecordingService.start(this)
+        go(Screen.Recording)
+    }
+
+    private fun openLabFile(uri: Uri) {
+        val name = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "fichier"
+        vm.updateFile { it.copy(uri = uri, name = name, output = "", stats = "") }
+    }
+
+    private fun startLabLive() {
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) vm.startLive() else labMic.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    private fun copyReport() {
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Rapport Verbatim", vm.report()))
+        Toast.makeText(this, "Rapport copié", Toast.LENGTH_SHORT).show()
+    }
+
+    private fun shareReport() {
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, vm.report()), "Rapport"))
+    }
+}

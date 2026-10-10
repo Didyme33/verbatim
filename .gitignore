@@ -1,0 +1,19 @@
+# Build
+build/
+.gradle/
+.kotlin/
+*.apk
+dist/
+
+# Local
+local.properties
+.idea/
+*.iml
+.DS_Store
+
+# Données volumineuses hors dépôt (liens vers /data)
+mt-bench
+bench-src/models
+bench-src/fleurs
+bench-src/__pycache__/
+*.log

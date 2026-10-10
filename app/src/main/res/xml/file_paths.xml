@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Seuls les fichiers audio sont partageables (bouton « Partager l'audio »). -->
+<paths>
+    <files-path name="audio" path="audio/" />
+</paths>

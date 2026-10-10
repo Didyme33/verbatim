@@ -1,0 +1,542 @@
+{
+ "csukuangfj/sherpa-onnx-whisper-tiny": [
+  {
+   "path": ".gitattributes",
+   "size": 1691,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/0.wav",
+   "size": 212044,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/1.wav",
+   "size": 534924,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/8k.wav",
+   "size": 77244,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/trans.txt",
+   "size": 449,
+   "sha256": null
+  },
+  {
+   "path": "tiny-decoder.int8.onnx",
+   "size": 89855401,
+   "sha256": "d2fece8dd42771f1df975c6c0445770d0c292bf7547c2cae04a6c0cc57540925"
+  },
+  {
+   "path": "tiny-decoder.onnx",
+   "size": 114505801,
+   "sha256": "e144c07dc6b55cece24392811f2d934b97013811f5e677d1315d341a0a74a25d"
+  },
+  {
+   "path": "tiny-encoder.int8.onnx",
+   "size": 12937772,
+   "sha256": "d24fb083ae3b1041fc24e97971d60e280c9342201fbb67b0ab428a8b4a51a434"
+  },
+  {
+   "path": "tiny-encoder.onnx",
+   "size": 37647080,
+   "sha256": "42c1d4cbf889632ba21ab6f0d4064c80209755f265ce5cd630db4a6793e7089c"
+  },
+  {
+   "path": "tiny-tokens.txt",
+   "size": 816730,
+   "sha256": null
+  }
+ ],
+ "csukuangfj/sherpa-onnx-whisper-base": [
+  {
+   "path": ".gitattributes",
+   "size": 1691,
+   "sha256": null
+  },
+  {
+   "path": "base-decoder.int8.onnx",
+   "size": 130672026,
+   "sha256": "9759d217388a01b3a4c7c15533201067b48ae819c4daafc8624e64b9409dc02d"
+  },
+  {
+   "path": "base-decoder.onnx",
+   "size": 196548998,
+   "sha256": "8a12c3f6ad65bb5b86d7e6eccc302378f20f9fb2df6cb10747c62895da7ac194"
+  },
+  {
+   "path": "base-encoder.int8.onnx",
+   "size": 29120534,
+   "sha256": "0b8fb1304b6109976038efff5ace81720e00386f3ff6b54ee8c75291ca0a1e11"
+  },
+  {
+   "path": "base-encoder.onnx",
+   "size": 95087154,
+   "sha256": "5a6b87cb313993f6c9fefec9e7027556f6cb30becddf49655bee36c50ecc12d7"
+  },
+  {
+   "path": "base-tokens.txt",
+   "size": 816730,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/0.wav",
+   "size": 212044,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/1.wav",
+   "size": 534924,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/8k.wav",
+   "size": 77244,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/trans.txt",
+   "size": 449,
+   "sha256": null
+  }
+ ],
+ "csukuangfj/sherpa-onnx-whisper-small": [
+  {
+   "path": ".gitattributes",
+   "size": 1691,
+   "sha256": null
+  },
+  {
+   "path": "small-decoder.int8.onnx",
+   "size": 262226114,
+   "sha256": "acad50b5c782696e91b55914cc5ab4f756f1532f76e22aa6fc615f39fb69a8ee"
+  },
+  {
+   "path": "small-decoder.onnx",
+   "size": 559127829,
+   "sha256": "a4165cca5c77e381938c0e111032a384901b1e434ae2ad948859035392d21d2c"
+  },
+  {
+   "path": "small-encoder.int8.onnx",
+   "size": 112442483,
+   "sha256": "4cbe7b22fa9026b843b60a68640c747de05bafb1a11b57edc0e66c232d9f33a9"
+  },
+  {
+   "path": "small-encoder.onnx",
+   "size": 409528992,
+   "sha256": "119bd1e8ba0524baee1687f6b22bf0abd2fe539549cd000734edbca81c66751e"
+  },
+  {
+   "path": "small-tokens.txt",
+   "size": 816730,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/0.wav",
+   "size": 212044,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/1.wav",
+   "size": 534924,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/8k.wav",
+   "size": 77244,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/trans.txt",
+   "size": 449,
+   "sha256": null
+  }
+ ],
+ "csukuangfj/sherpa-onnx-whisper-turbo": [
+  {
+   "path": ".gitattributes",
+   "size": 1608,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/0.wav",
+   "size": 212044,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/1.wav",
+   "size": 534924,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/8k.wav",
+   "size": 77244,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/trans.txt",
+   "size": 449,
+   "sha256": null
+  },
+  {
+   "path": "turbo-decoder.int8.onnx",
+   "size": 361080764,
+   "sha256": "20accd02388482eb3a46bd615631adfdc85e1eb2c7db9ea3f02a40ffe6b81547"
+  },
+  {
+   "path": "turbo-decoder.onnx",
+   "size": 636209532,
+   "sha256": "b24db5d90fa230c5eaa6b823d74862ced9e0d1dc3e01ec46601968e8db0e09ec"
+  },
+  {
+   "path": "turbo-encoder.int8.onnx",
+   "size": 674716297,
+   "sha256": "b02dcdf54f348741e93fe732b67d933c8dcb6735655f710640143081db38878b"
+  },
+  {
+   "path": "turbo-encoder.onnx",
+   "size": 735920,
+   "sha256": "1b960f278564fb8bbacd544d4f85f4dd6d8a64d3aa89543d8f2c4021c926f976"
+  },
+  {
+   "path": "turbo-encoder.weights",
+   "size": 2600325120,
+   "sha256": "746f879ecf066450ab0cdecc05383380b85157270ff6c0a9fb7cfdd917036e12"
+  },
+  {
+   "path": "turbo-tokens.txt",
+   "size": 816730,
+   "sha256": null
+  }
+ ],
+ "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8": [
+  {
+   "path": ".gitattributes",
+   "size": 1607,
+   "sha256": null
+  },
+  {
+   "path": "decoder.int8.onnx",
+   "size": 11845275,
+   "sha256": "179e50c43d1a9de79c8a24149a2f9bac6eb5981823f2a2ed88d655b24248db4e"
+  },
+  {
+   "path": "encoder.int8.onnx",
+   "size": 652184281,
+   "sha256": "acfc2b4456377e15d04f0243af540b7fe7c992f8d898d751cf134c3a55fd2247"
+  },
+  {
+   "path": "joiner.int8.onnx",
+   "size": 6355277,
+   "sha256": "3164c13fc2821009440d20fcb5fdc78bff28b4db2f8d0f0b329101719c0948b3"
+  },
+  {
+   "path": "test_wavs/de.wav",
+   "size": 121388,
+   "sha256": "36d3c4845b9808a1656a2a2e92d884590e2db94389e6fe559643291ae0cd3710"
+  },
+  {
+   "path": "test_wavs/en.wav",
+   "size": 184608,
+   "sha256": "148b936b43ce7c546a866e64da059f0458aee2d65e617f16e9d94f06e8d99ed6"
+  },
+  {
+   "path": "test_wavs/es.wav",
+   "size": 235052,
+   "sha256": "49fd2cfa4b62db7068143c582b35de9d31ec2733495ece3611105131d21de06c"
+  },
+  {
+   "path": "test_wavs/fr.wav",
+   "size": 219180,
+   "sha256": "b59be4349b92d344fb903677165eaf4694025d1ab119c608726ecbcb3164b528"
+  },
+  {
+   "path": "tokens.txt",
+   "size": 93939,
+   "sha256": null
+  }
+ ],
+ "csukuangfj/sherpa-onnx-nemo-canary-180m-flash-en-es-de-fr-int8": [
+  {
+   "path": ".gitattributes",
+   "size": 1561,
+   "sha256": null
+  },
+  {
+   "path": "decoder.int8.onnx",
+   "size": 74437848,
+   "sha256": "e41a2ab9c0c2fe81a1e8ade5a45fb02a74bc4db7d1f91b89a54a25e2cf79cba2"
+  },
+  {
+   "path": "encoder.int8.onnx",
+   "size": 132678643,
+   "sha256": "7a75b4e2a5857a6dcc0819503bbe3fad66943db4a3ccf21d3f27c633667d303f"
+  },
+  {
+   "path": "test_wavs/de.wav",
+   "size": 121388,
+   "sha256": "36d3c4845b9808a1656a2a2e92d884590e2db94389e6fe559643291ae0cd3710"
+  },
+  {
+   "path": "test_wavs/en.wav",
+   "size": 184608,
+   "sha256": "148b936b43ce7c546a866e64da059f0458aee2d65e617f16e9d94f06e8d99ed6"
+  },
+  {
+   "path": "tokens.txt",
+   "size": 53555,
+   "sha256": null
+  }
+ ],
+ "csukuangfj/sherpa-onnx-streaming-zipformer-fr-kroko-2025-08-06": [
+  {
+   "path": ".gitattributes",
+   "size": 1561,
+   "sha256": null
+  },
+  {
+   "path": "README.md",
+   "size": 55,
+   "sha256": null
+  },
+  {
+   "path": "decoder.onnx",
+   "size": 617488,
+   "sha256": "6aed547570e3ab5afc05429a017cedd3a056c16df3baa5703f02461cefa25bac"
+  },
+  {
+   "path": "encoder.onnx",
+   "size": 70092599,
+   "sha256": "e02facae1daf6f1f13da67ea3ace7c722516d0868d1768d78c0580bc22cc0c5b"
+  },
+  {
+   "path": "joiner.onnx",
+   "size": 336817,
+   "sha256": "a51eec759bcdcaae2614686fa2a8b57417b2d420dd55a5a5558b388d35a9b2b6"
+  },
+  {
+   "path": "test_wavs/0.wav",
+   "size": 219180,
+   "sha256": "b59be4349b92d344fb903677165eaf4694025d1ab119c608726ecbcb3164b528"
+  },
+  {
+   "path": "tokens.txt",
+   "size": 5415,
+   "sha256": null
+  }
+ ],
+ "csukuangfj2/sherpa-onnx-qwen3-asr-0.6B-int8-2026-03-25": [
+  {
+   "path": ".gitattributes",
+   "size": 1739,
+   "sha256": null
+  },
+  {
+   "path": "README.md",
+   "size": 328,
+   "sha256": null
+  },
+  {
+   "path": "conv_frontend.onnx",
+   "size": 44148281,
+   "sha256": "d22dc4423e0940e49884e903d2ea2f7e5567c14fc1aed97e4e26d6b8f208ef9e"
+  },
+  {
+   "path": "decoder.int8.onnx",
+   "size": 755914231,
+   "sha256": "4f6885be5959ae26af3089d38ee7972c5fafbeeb1cf8d5e76eab6d8b61ca5771"
+  },
+  {
+   "path": "encoder.int8.onnx",
+   "size": 182491662,
+   "sha256": "60748d3e6744a57c9c91e1b17424a6c2990567e8adceb0783940c03ed98fa9d9"
+  },
+  {
+   "path": "test_wavs/README.md",
+   "size": 76,
+   "sha256": null
+  },
+  {
+   "path": "test_wavs/ar1.wav",
+   "size": 168044,
+   "sha256": "700b3c274f2fedffbb6016f03c574adaad7aa0291acc1a1ba72f07112051073f"
+  },
+  {
+   "path": "test_wavs/cantonese.wav",
+   "size": 526444,
+   "sha256": "ec832e035c13c670e0cf68dee0ca5dfae38bf2c583aab31e587441cb3eba3f3f"
+  },
+  {
+   "path": "test_wavs/codeswitch.wav",
+   "size": 549550,
+   "sha256": "2def7fa41004d0a7d148d4afbf4c467c9d112d8b373996123e9a4c43d94957c7"
+  },
+  {
+   "path": "test_wavs/de.wav",
+   "size": 215084,
+   "sha256": "80bb10c44085a7ce01a17abaf6a2095ed37e1695fca41cc0ea9733f1f24a749c"
+  },
+  {
+   "path": "test_wavs/es1.wav",
+   "size": 164844,
+   "sha256": "4543f94738445a38306fb80bb0329ef5ca6d81ab1b6c3f15af1de1c3382f4b31"
+  },
+  {
+   "path": "test_wavs/f1_noise.wav",
+   "size": 1677606,
+   "sha256": "7ae35f5d8f038e518f3abdeda5f78d71cb2f67c9ca29cb9a49a0b4d0702909bd"
+  },
+  {
+   "path": "test_wavs/fast1.wav",
+   "size": 1003794,
+   "sha256": "b43bbd0bd982c3cc88081f64389bf29fe9e9a01287d44f0b15887bc49c2b352a"
+  },
+  {
+   "path": "test_wavs/fr1.wav",
+   "size": 191916,
+   "sha256": "c6421b34feccbe7fdfaa8b641b8ecb7bcd7b9f2c237c7b82712c860be524db4e"
+  },
+  {
+   "path": "test_wavs/ja1.wav",
+   "size": 448100,
+   "sha256": "d926ed0159a2d750d1ae7835e60a5cb5f8737629f7bb3de6cd111a3614d5dc67"
+  },
+  {
+   "path": "test_wavs/noise1-en.wav",
+   "size": 2831516,
+   "sha256": "3664ef02fa664da93d94a1afc271bda31c0f8d07a9f3c74ac6cd1e5aabe8572c"
+  },
+  {
+   "path": "test_wavs/noise2.wav",
+   "size": 741186,
+   "sha256": "33f85268f7fbad6b3152b9ab051edab1a85082fde66bccff61d7f5ef7b437e58"
+  },
+  {
+   "path": "test_wavs/qiqiu1.wav",
+   "size": 1631150,
+   "sha256": "1b69a0fce35936979824c1751a11c285559a635aeb91160d1da3b00118321495"
+  },
+  {
+   "path": "test_wavs/raokouling.wav",
+   "size": 1831074,
+   "sha256": "3cc59ec494f71135ff5761717e20597f0559b43f793dd72ae4924b86c5e038d8"
+  },
+  {
+   "path": "test_wavs/rap1.wav",
+   "size": 935868,
+   "sha256": "ac6186d732b59c664776f84238f586d3e6c97adbc8b9f66e939ddcab5773cf3c"
+  },
+  {
+   "path": "test_wavs/ru1.wav",
+   "size": 152364,
+   "sha256": "e48b22f32d4d1c38f0a94a58acfc43bb8f5b7fc3b0ac01ea49372040ca831acf"
+  },
+  {
+   "path": "test_wavs/transcript.txt",
+   "size": 5386,
+   "sha256": null
+  },
+  {
+   "path": "tokenizer/merges.txt",
+   "size": 1671853,
+   "sha256": null
+  },
+  {
+   "path": "tokenizer/tokenizer_config.json",
+   "size": 12487,
+   "sha256": "4942d005604266809309cabc9f4e9cb89ce855d59b14681fdc0e1cc62ea26c4c"
+  },
+  {
+   "path": "tokenizer/vocab.json",
+   "size": 2776833,
+   "sha256": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910"
+  }
+ ],
+ "csukuangfj2/sherpa-onnx-cohere-transcribe-14-lang-int8-2026-04-01": [
+  {
+   "path": ".gitattributes",
+   "size": 1739,
+   "sha256": null
+  },
+  {
+   "path": "README.md",
+   "size": 294,
+   "sha256": null
+  },
+  {
+   "path": "decoder.int8.onnx",
+   "size": 153250705,
+   "sha256": "8372ca6c8ff4db8b916ca3592f5c757a715e691b9edec751ba19b29fc854baf9"
+  },
+  {
+   "path": "encoder.int8.onnx",
+   "size": 3090822,
+   "sha256": "cf704f8cfa90e3f0a76f9ffc05998bdf00ba9ae983192c14a85a3a5eb008b367"
+  },
+  {
+   "path": "encoder.int8.onnx.data",
+   "size": 2731503072,
+   "sha256": "bcf1b7148c8518ae52df1ad2d2fc2b4e89261ea23e6c874eef1d9f55bcbaa4a3"
+  },
+  {
+   "path": "test_wavs/ar.wav",
+   "size": 209522,
+   "sha256": "6ef45ea67521622c058c500e9657263925ede912acb173e863d5314e9ce4b0b5"
+  },
+  {
+   "path": "test_wavs/de.wav",
+   "size": 88094,
+   "sha256": "326a7d63dccf4d01b3e1b7c7c8a21c0d24cf37acb5aaecd147e117521971266e"
+  },
+  {
+   "path": "test_wavs/en.wav",
+   "size": 184608,
+   "sha256": "ccba9dbcd0a62a1e3e72ae6bf86eb4371dc80a1652f95c2b23553c9992cc252d"
+  },
+  {
+   "path": "test_wavs/es.wav",
+   "size": 170572,
+   "sha256": "b1e753895a7491c1bec02192a58d2944ddaa1bc5565bae84be89c978b2136341"
+  },
+  {
+   "path": "test_wavs/fr.wav",
+   "size": 159054,
+   "sha256": "0e7b8db85e6efef5975c23b75f13b967cc2d29fc2b6c1f36d042f83b2e0ec112"
+  },
+  {
+   "path": "test_wavs/ja.wav",
+   "size": 145,
+   "sha256": "7b8ca4f137c04f6585263deef4443ca538eff68a9208a47a7966e798273d7ca6"
+  },
+  {
+   "path": "test_wavs/ko.wav",
+   "size": 221396,
+   "sha256": "e66223016f1eef78ae182215342646343519cf3f3e50cb1be8929f8524b72f47"
+  },
+  {
+   "path": "test_wavs/vi.wav",
+   "size": 128624,
+   "sha256": "bad24232a06f222697cc27e50bc33c7cd9c1bf7faa73847af7e6742f89b366c0"
+  },
+  {
+   "path": "test_wavs/zh.wav",
+   "size": 152334,
+   "sha256": "2ba8b004748f4e0de392967281ae0e97e4f97df7cae08db26af19cda19683c00"
+  },
+  {
+   "path": "tokens.txt",
+   "size": 207437,
+   "sha256": null
+  }
+ ],
+ "csukuangfj2/sherpa-onnx-omnilingual-asr-1600-languages-300M-ctc-int8-v2-2026-02-05": [
+  {
+   "path": ".gitattributes",
+   "size": 1519,
+   "sha256": null
+  }
+ ]
+}

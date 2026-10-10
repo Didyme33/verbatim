@@ -1,0 +1,94 @@
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+}
+
+android {
+    namespace = "com.didyme.verbatim"
+    compileSdk = 35
+
+    defaultConfig {
+        applicationId = "com.didyme.verbatim"
+        minSdk = 29
+        targetSdk = 35
+        versionCode = 11
+        versionName = "0.7.0"
+
+        // arm64 pour le Pixel, x86_64 pour l'émulateur.
+        // `-Ppixel` : arm64 seul, pour l'APK envoyé au téléphone.
+        ndk {
+            abiFilters += if (project.hasProperty("pixel")) listOf("arm64-v8a") else listOf("arm64-v8a", "x86_64")
+        }
+    }
+
+    buildTypes {
+        // Le debug s'installe à côté du release (et permet `run-as` pour inspecter les fichiers).
+        debug {
+            applicationIdSuffix = ".debug"
+        }
+        release {
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+            // Provisoire : signé avec la clé de debug, faute de clé de publication.
+            signingConfig = signingConfigs.getByName("debug")
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+
+    // Le corpus est déjà compressé (Opus) ; le VAD est lu tel quel.
+    androidResources {
+        noCompress += listOf("ogg", "onnx")
+    }
+
+    // Bibliothèques natives compressées dans l'APK : onnxruntime pèse 22 Mo non compressé,
+    // et l'APK doit tenir sous 30 Mo pour l'envoi.
+    packaging {
+        jniLibs.useLegacyPackaging = true
+        dex.useLegacyPackaging = true
+    }
+
+    buildFeatures {
+        compose = true
+        buildConfig = true
+    }
+}
+
+dependencies {
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.ui)
+    implementation(libs.androidx.ui.graphics)
+    implementation(libs.androidx.material3)
+
+    // LiteRT-LM (Google AI Edge, Apache 2.0) : résumés Gemma sur CPU ou GPU. Sans Play Services ni réseau.
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
+
+    // sherpa-onnx (k2-fsa), AAR officiel de la release v1.13.8 : onnxruntime + JNI + API Kotlin.
+    implementation(files("libs/sherpa-onnx-1.13.8.aar"))
+
+    // Bibliothèque des enregistrements : segments horodatés + index plein texte (FTS4).
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+
+    testImplementation(libs.junit)
+    // org.json d'Android n'est qu'un bouchon sur la JVM : les tests lisent leurs fixtures avec le vrai.
+    testImplementation(libs.org.json)
+}
+
+kotlin {
+    compilerOptions {
+        jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+    }
+}
