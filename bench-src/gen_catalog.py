@@ -44,9 +44,9 @@ for mid, name, engine, repo, roles, langs, forced, streaming in M:
         f = tree[path]
         sha = (f.get("lfs") or {}).get("oid")
         if not sha:
-            sha = hashlib.sha256(urllib.request.urlopen(f"https://huggingface.co/{repo}/resolve/main/{path}").read()).hexdigest()
+            sha = hashlib.sha256(urllib.request.urlopen(f"https://huggingface.co/{repo}/resolve/{REV.get(repo, 'main')}/{path}").read()).hexdigest()
         files.append({"role": role, "path": path, "size": f["size"], "sha256": sha,
-                      "url": f"https://huggingface.co/{repo}/resolve/main/{path}"})
+                      "url": f"https://huggingface.co/{repo}/resolve/{REV.get(repo, 'main')}/{path}"})
     size = sum(f["size"] for f in files)
     out.append({"id": mid, "name": name, "kind": "asr", "engine": engine, "languages": langs, "forcedLanguage": forced,
                 "streaming": streaming, "sizeBytes": size, "files": files})
@@ -58,6 +58,13 @@ for mid, name, engine, repo, roles, langs, forced, streaming in M:
 # téléchargée chez Mozilla pour le banc (mt-bench/moz), soit l'officielle récupérée ici, côté PC.
 MIRRORS = [("TiberiuCristianLeon/Bergamot", "base-memory/{p}/"), ("manateelazycat/firefox-translations-93-pairs", "{p}/")]
 moz = json.load(open("../mt-bench/moz_models.json"))
+# Versions épinglées : un dépôt modifié après coup (même nom, autre contenu) ferait échouer
+# la vérification d'empreinte. Parakeet v3 int8 a été republié le 07/11/2026.
+REV = {
+    "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8": "2bda32ec70b097a55adaa07d9a7173915b43cc78",
+}
+
+
 def tree(repo):
     return {f["path"]: f for f in json.load(urllib.request.urlopen(
         f"https://huggingface.co/api/models/{repo}/tree/main?recursive=true")) if f["type"] == "file"}
@@ -84,7 +91,7 @@ for pair in [f"{l}-en" for l in LANGS if l != "en"] + [f"en-{l}" for l in LANGS 
             f = t[base + n]; sha = f["lfs"]["oid"] if f.get("lfs") else None
             assert sha and sha in official(pair, n), f"{repo} {pair} {n} : différent de l'officiel Mozilla"
             files.append({"role": role, "path": n, "size": f["size"], "sha256": sha,
-                          "url": f"https://huggingface.co/{repo}/resolve/main/{base}{n}"})
+                          "url": f"https://huggingface.co/{repo}/resolve/{REV.get(repo, 'main')}/{base}{n}"})
         size = sum(f["size"] for f in files)
         out.append({"id": f"bergamot-{pair}", "name": f"Bergamot {src.upper()}→{tgt.upper()}", "kind": "mt", "engine": "bergamot",
                     "languages": [src, tgt], "forcedLanguage": True, "streaming": False, "sizeBytes": size, "files": files})
@@ -101,7 +108,7 @@ def hf_files(repo, wanted):
     t = tree(repo); files = []
     for role, path in wanted:
         f = t[path]; sha = (f.get("lfs") or {}).get("oid")
-        url = f"https://huggingface.co/{repo}/resolve/main/{urllib.parse.quote(path)}"  # espaces, « ! »…
+        url = f"https://huggingface.co/{repo}/resolve/{REV.get(repo, 'main')}/{urllib.parse.quote(path)}"  # espaces, « ! »…
         if not sha:
             sha = hashlib.sha256(urllib.request.urlopen(url).read()).hexdigest()
         files.append({"role": role, "path": path, "size": f["size"], "sha256": sha, "url": url})
