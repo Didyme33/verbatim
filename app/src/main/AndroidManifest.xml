@@ -2,11 +2,20 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <!--
-      Réseau : UNIQUEMENT pour télécharger les modèles (ModelStore, hôtes Hugging Face).
-      Aucune télémétrie, aucun envoi d'audio ni de texte. La permission peut être retirée
-      dans GrapheneOS une fois les modèles installés.
+      Aucune permission Réseau : les modèles sont dans Réserve, qui les télécharge et les prête.
+      Rien de ce que Verbatim enregistre ou transcrit ne peut quitter le téléphone.
     -->
-    <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Emprunter les modèles de Réserve (apps signées avec la même clé). Déclarée aussi ici,
+         au cas où Verbatim serait installée avant Réserve. -->
+    <permission
+        android:name="com.didyme.reserve.permission.MODELS"
+        android:label="Emprunter les modèles de Réserve"
+        android:protectionLevel="signature" />
+    <uses-permission android:name="com.didyme.reserve.permission.MODELS" />
+    <queries>
+        <package android:name="com.didyme.reserve" />
+    </queries>
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
@@ -48,6 +57,13 @@
                 <data android:mimeType="audio/*" />
             </intent-filter>
         </activity>
+
+        <!-- Transfert de ses anciens modèles vers Réserve (lecture seule, apps de la famille). -->
+        <provider
+            android:name=".ModelsExport"
+            android:authorities="${applicationId}.models"
+            android:exported="true"
+            android:permission="com.didyme.reserve.permission.MODELS" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

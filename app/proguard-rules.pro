@@ -5,3 +5,5 @@
 -keepclassmembers class * implements com.didyme.verbatim.engine.Llm$Listener { *; }
 # LiteRT-LM : le natif rappelle les classes Kotlin par JNI ; gson lit les messages par réflexion.
 -keep class com.google.ai.edge.litertlm.** { *; }
+# Couche de prêt de Réserve : fonctions natives et rappel open() appelés par leur nom.
+-keep class com.didyme.reserve.client.ReserveFs { *; }

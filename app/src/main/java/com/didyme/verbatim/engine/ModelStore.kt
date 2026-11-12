@@ -1,113 +1,116 @@
 package com.didyme.verbatim.engine
 
+import android.content.Context
+import android.database.ContentObserver
+import android.os.Handler
+import android.os.Looper
+import com.didyme.reserve.client.Reserve
+import com.didyme.reserve.client.ReserveFs
 import java.io.File
 import java.io.FileInputStream
-import java.io.IOException
-import java.net.HttpURLConnection
-import java.net.URL
 import java.security.MessageDigest
-import kotlin.coroutines.coroutineContext
-import kotlinx.coroutines.ensureActive
+import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Modèles installés dans filesDir/models/<id>/.
+ * Où sont les modèles. Depuis la 0.8, Verbatim ne télécharge plus rien et n'a plus accès au
+ * réseau : les modèles sont dans **Réserve**, l'app commune à Verbatim et Touche, qui les prête.
  *
- * C'est le SEUL code de l'application qui accède au réseau, et uniquement vers Hugging Face
- * (huggingface.co et son CDN *.hf.co) : les redirections sont suivies à la main pour vérifier
- * chaque hôte. Chaque fichier est contrôlé par SHA-256 avant d'être accepté ; un modèle n'est
- * « installé » qu'une fois tous ses fichiers vérifiés (fichier témoin `.ok`).
+ * - Un modèle encore rangé chez Verbatim (`filesDir/models/<id>/`, avant son transfert dans
+ *   Réserve) est lu comme avant.
+ * - Sinon, il est emprunté à Réserve : ses fichiers sont présentés aux moteurs sous
+ *   `/reserve/<id>/…` par la couche native ReserveFs, branchée sur la bibliothèque du moteur.
+ *
+ * Les moteurs ne voient aucune différence : ils reçoivent un chemin, comme avant.
  */
-class ModelStore(private val root: File) {
+class ModelStore private constructor(private val ctx: Context) {
+    private val root = File(ctx.filesDir, "models")
+    @Volatile private var inReserve: Set<String> = emptySet()
+    private val lent = HashSet<String>()
+    private val hooked = HashSet<String>()
+    private val listeners = CopyOnWriteArrayList<() -> Unit>()
 
-    fun dir(model: ModelSpec) = File(root, model.id)
+    init {
+        refresh()
+        // Réserve prévient à chaque modèle installé, supprimé ou transféré.
+        runCatching {
+            ctx.contentResolver.registerContentObserver(Reserve.MODELS, true, object : ContentObserver(Handler(Looper.getMainLooper())) {
+                override fun onChange(selfChange: Boolean) {
+                    Thread { refresh(); listeners.forEach { it() } }.start()
+                }
+            })
+        }
+    }
+
+    /** Relit la liste des modèles de Réserve (appelé aussi quand Réserve prévient). */
+    fun refresh() {
+        inReserve = Reserve.installed(ctx)
+        synchronized(lent) { lent.clear() } // un modèle réinstallé doit être emprunté à nouveau
+    }
+
+    fun addListener(l: () -> Unit) { listeners += l }
+
+    /** Réserve est-elle installée ? */
+    fun reserveAvailable() = Reserve.available(ctx)
+
+    fun localDir(model: ModelSpec) = File(root, model.id)
+    fun isLocal(model: ModelSpec) = File(localDir(model), ".ok").exists()
+    fun inReserve(model: ModelSpec) = model.id in inReserve
+    fun isInstalled(model: ModelSpec) = isLocal(model) || inReserve(model)
+
+    /** Le dossier du modèle, réel ou prêté (`/reserve/<id>`). À n'appeler que sur un modèle installé. */
+    fun dir(model: ModelSpec): File = if (isLocal(model)) localDir(model) else File(lend(model))
+
     fun path(model: ModelSpec, role: String) = File(dir(model), model.file(role).path).absolutePath
-    fun isInstalled(model: ModelSpec) = File(dir(model), ".ok").exists()
-    fun delete(model: ModelSpec) { dir(model).deleteRecursively() }
 
-    /** Octets déjà présents (téléchargement interrompu compris), pour afficher la reprise. */
-    fun bytesPresent(model: ModelSpec): Long = model.files.sumOf { f ->
-        val done = File(dir(model), f.path)
-        if (done.exists()) done.length() else File(dir(model), f.path + ".part").let { if (it.exists()) it.length() else 0L }
-    }
+    /** Supprime la copie locale (celle de Réserve se gère dans Réserve). */
+    fun delete(model: ModelSpec) { localDir(model).deleteRecursively() }
 
-    /** Télécharge (avec reprise) et vérifie tous les fichiers. [progress] reçoit les octets cumulés. */
-    suspend fun download(model: ModelSpec, progress: (Long) -> Unit) {
-        val d = dir(model).apply { mkdirs() }
-        var before = 0L
-        for (f in model.files) {
-            val dst = File(d, f.path)
-            dst.parentFile?.mkdirs()
-            if (!(dst.exists() && dst.length() == f.size && sha256(dst) == f.sha256)) {
-                dst.delete()
-                val part = File(d, f.path + ".part")
-                fetch(f.url, part, f.size) { progress(before + it) }
-                val got = sha256(part)
-                if (got != f.sha256) {
-                    part.delete()
-                    throw IOException("${f.path} : empreinte SHA-256 incorrecte ($got)")
-                }
-                if (!part.renameTo(dst)) throw IOException("Impossible de renommer ${part.name}")
-            }
-            before += f.size
-            progress(before)
-        }
-        File(d, ".ok").writeText(model.files.joinToString("\n") { "${it.sha256}  ${it.path}" })
-    }
+    /** Modèles encore rangés chez Verbatim (à transférer dans Réserve). */
+    fun localModels(catalog: List<ModelSpec>) = catalog.filter(::isLocal)
 
-    private suspend fun fetch(url: String, part: File, size: Long, progress: (Long) -> Unit) {
-        var offset = if (part.exists()) part.length() else 0L
-        if (offset > size) { part.delete(); offset = 0 }
-        if (offset == size) return
-        val conn = open(url, offset)
-        try {
-            val code = conn.responseCode
-            if (code == HttpURLConnection.HTTP_OK && offset > 0) { part.delete(); offset = 0 } // reprise refusée
-            else if (code != HttpURLConnection.HTTP_PARTIAL && code != HttpURLConnection.HTTP_OK) throw IOException("HTTP $code pour $url")
-            conn.inputStream.use { input ->
-                java.io.FileOutputStream(part, offset > 0).use { out ->
-                    val buf = ByteArray(1 shl 16)
-                    var total = offset
-                    var lastReport = 0L
-                    while (true) {
-                        coroutineContext.ensureActive()
-                        val n = input.read(buf)
-                        if (n < 0) break
-                        out.write(buf, 0, n)
-                        total += n
-                        if (total - lastReport > 1 shl 20) { progress(total); lastReport = total }
-                    }
-                    progress(total)
-                }
-            }
-        } finally {
-            conn.disconnect()
+    private fun lend(model: ModelSpec): String {
+        synchronized(lent) {
+            val dir = "/reserve/${model.id}"
+            if (model.id in lent) return dir
+            hookEngine(model.engine)
+            Reserve.lend(ctx, model.id, purpose(model))
+            lent += model.id
+            return dir
         }
     }
 
-    private fun open(start: String, offset: Long): HttpURLConnection {
-        var url = URL(start)
-        repeat(8) {
-            require(url.protocol == "https" && isAllowedHost(url.host)) { "Hôte refusé : ${url.host}" }
-            val c = url.openConnection() as HttpURLConnection
-            c.instanceFollowRedirects = false
-            c.connectTimeout = 20_000
-            c.readTimeout = 60_000
-            if (offset > 0) c.setRequestProperty("Range", "bytes=$offset-")
-            when (c.responseCode) {
-                301, 302, 303, 307, 308 -> {
-                    val loc = c.getHeaderField("Location") ?: throw IOException("Redirection sans destination")
-                    c.disconnect()
-                    url = URL(url, loc)
-                }
-                else -> return c
+    /** Branche la couche de prêt sur la bibliothèque native du moteur (une fois par processus). */
+    private fun hookEngine(engine: String) {
+        val libs = when (engine) {
+            "litert" -> listOf("litertlm_jni")
+            "llama" -> listOf("llama-jni")
+            "bergamot" -> listOf("bergamot-jni")
+            else -> listOf("onnxruntime", "sherpa-onnx-jni")
+        }
+        synchronized(hooked) {
+            for (lib in libs) {
+                if (lib in hooked) continue
+                System.loadLibrary(lib)
+                ReserveFs.hook("lib$lib.so")
+                hooked += lib
             }
         }
-        throw IOException("Trop de redirections")
+    }
+
+    /** L'usage affiché dans Réserve (« Verbatim · Résumé »). */
+    private fun purpose(m: ModelSpec) = when (m.kind) {
+        "asr" -> "Transcription"
+        "mt" -> "Traduction"
+        "tts", "tts-data" -> "Lecture à voix haute"
+        else -> if (m.id.startsWith("translategemma")) "Traduction précise" else "Résumé"
     }
 
     companion object {
-        fun isAllowedHost(host: String) =
-            host == "huggingface.co" || host.endsWith(".huggingface.co") || host.endsWith(".hf.co")
+        @Volatile private var instance: ModelStore? = null
+
+        fun get(ctx: Context): ModelStore = instance ?: synchronized(this) {
+            instance ?: ModelStore(ctx.applicationContext).also { instance = it }
+        }
 
         fun sha256(file: File): String {
             val md = MessageDigest.getInstance("SHA-256")

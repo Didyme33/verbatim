@@ -161,7 +161,7 @@ private fun Part(label: String, uis: List<ModelUi>?, vm: BenchViewModel, modifie
             else -> Text(
                 (if (todo.any { it.present > 0 }) "reprendre · " else "installer · ") + mo(todo.sumOf { it.spec.sizeBytes - it.present }),
                 style = small.copy(color = Ink.Accent),
-                modifier = Modifier.clickable(role = Role.Button) { todo.forEach { vm.download(it.spec) } }.padding(vertical = 6.dp),
+                modifier = Modifier.clickable(role = Role.Button) { vm.download(todo.map { it.spec }) }.padding(vertical = 6.dp),
             )
         }
         todo.firstNotNullOfOrNull { it.error }?.let { Text(it, style = Type.Small.copy(fontSize = 11.sp, color = Ink.Busy), maxLines = 2) }
@@ -234,15 +234,14 @@ private fun VoiceSheet(lang: String, vm: BenchViewModel, models: List<ModelUi>, 
                             val playing = previewing == spec.id && speaking != null
                             Text(if (playing) "Arrêter" else "Écouter", style = Type.Small.copy(color = Ink.Accent),
                                 modifier = Modifier.clickable(role = Role.Button) { if (playing) voice.stop() else { previewing = spec.id; voice.preview(spec) } }.padding(8.dp))
-                            if (!selected) Text("Supprimer", style = Type.Small,
+                            if (!selected) Text(if (com.didyme.verbatim.engine.ModelStore.get(ctx).isLocal(spec)) "Supprimer" else "Dans Réserve", style = Type.Small,
                                 modifier = Modifier.clickable(role = Role.Button) { vm.delete(spec) }.padding(8.dp))
                         }
                         m.downloading || espeak?.downloading == true -> Text("%d %%".format((100 * m.present / spec.sizeBytes.coerceAtLeast(1)).toInt()), style = Type.Small.copy(color = Ink.Busy))
                         m.queued -> Text("en attente", style = Type.Small)
                         else -> Text("installer", style = Type.Small.copy(color = Ink.Accent),
                             modifier = Modifier.clickable(role = Role.Button) {
-                                if (espeak != null && !espeak.installed) vm.download(espeak.spec)
-                                if (!m.installed) vm.download(spec)
+                                vm.download(listOfNotNull(espeak?.spec?.takeIf { !espeak.installed }, spec.takeIf { !m.installed }))
                             }.padding(8.dp))
                     }
                 }
@@ -347,17 +346,21 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
                     Text("Modèle", style = Type.Ui)
                     Text("Gemma 4 E2B" + (if (m.installed) ", installé · " else " · ") + mo(m.spec.sizeBytes), style = Type.Small.copy(fontSize = 12.sp))
                 }
-                if (m.installed) Text("Supprimer", style = Type.Small.copy(fontSize = 14.sp),
-                    modifier = Modifier.clickable(role = Role.Button) {
-                        vm.delete(m.spec)
-                        java.io.File(ctx.noBackupFilesDir, "litertlm-cache").deleteRecursively()
-                    }.padding(vertical = 8.dp))
+                if (m.installed) {
+                    val local = com.didyme.verbatim.engine.ModelStore.get(ctx).isLocal(m.spec)
+                    Text(if (local) "Supprimer" else "Gérer dans Réserve", style = Type.Small.copy(fontSize = 14.sp),
+                        modifier = Modifier.clickable(role = Role.Button) {
+                            vm.delete(m.spec)
+                            if (local) java.io.File(ctx.noBackupFilesDir, "litertlm-cache").deleteRecursively()
+                        }.padding(vertical = 8.dp))
+                }
                 else InstallAction(m, vm, compact = true)
             }
             HorizontalDivider(color = Ink.Rule)
         }
-        Section("Réseau")
-        Line("Téléchargement des modèles uniquement", "Depuis Hugging Face, chaque fichier vérifié par son empreinte SHA-256. L'accès Réseau peut être coupé dans GrapheneOS une fois les modèles installés.", null)
+        Section("Modèles et réseau")
+        Line("Aucun accès au réseau", "Les modèles sont rangés dans Réserve, qui les télécharge et les prête. Verbatim n'a pas la permission Réseau : rien de ce que vous enregistrez ne peut quitter le téléphone.", null)
+        Line("Ouvrir Réserve", null, null) { vm.openReserve() }
         Section("Labo")
         Line("Banc d'essai", "Vitesse, mémoire, chauffe et précision des modèles", "Ouvrir", onLab)
         Line("Version", null, BuildConfig.VERSION_NAME)

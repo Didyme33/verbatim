@@ -59,7 +59,7 @@ class SummaryService private constructor(context: Context) {
     private val dao = LibraryDb.get(context).dao()
     private val prefs = Prefs.get(context)
     private val models: List<ModelSpec> = Catalog.parse(context.assets.open("catalog.json").bufferedReader().readText())
-    val store = ModelStore(File(context.filesDir, "models"))
+    val store = ModelStore.get(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val thread = Executors.newSingleThreadExecutor { Thread(it, "summary") }.asCoroutineDispatcher()
 
@@ -67,6 +67,28 @@ class SummaryService private constructor(context: Context) {
     val job: StateFlow<SummaryJob?> = _job.asStateFlow()
     private var running: Job? = null
     @Volatile private var model: LiteLlm? = null
+
+    /**
+     * Témoin d'un résumé sur le GPU en cours : s'il existe encore au lancement suivant, l'app a été
+     * tuée net. Sur le Pixel, le pilote graphique Mali plante parfois une fois, à la toute première
+     * préparation du GPU (protection mémoire de GrapheneOS) ; la préparation est déjà enregistrée,
+     * la fois suivante marche.
+     */
+    private val gpuMarker = File(app.noBackupFilesDir, "summary-gpu-running")
+
+    init {
+        if (gpuMarker.exists()) {
+            val (rec, kind) = gpuMarker.readText().split(' ').let { (it.getOrNull(0)?.toLongOrNull() ?: 0L) to it.getOrNull(1) }
+            gpuMarker.delete()
+            _job.value = SummaryJob(rec, runCatching { SummaryKind.valueOf(kind ?: "") }.getOrDefault(SummaryKind.MEETING),
+                error = "Le résumé a été interrompu par le pilote graphique, pendant la première préparation du GPU. Relancez-le : c'est réglé.", gpu = true)
+        }
+    }
+
+    /** Le cache de calcul de l'autre unité (GPU ou CPU) ne sert plus : jusqu'à 800 Mo libérés. */
+    private fun purgeOtherUnit(cache: File, gpu: Boolean) {
+        cache.listFiles()?.forEach { f -> if (f.name.endsWith(".xnnpack_cache") == gpu) f.delete() }
+    }
 
     val spec: ModelSpec? get() = models.firstOrNull { it.id == MODEL }
     fun installed() = spec?.let(store::isInstalled) == true
@@ -77,13 +99,16 @@ class SummaryService private constructor(context: Context) {
         if (running?.isActive == true) return
         val useGpu = gpu ?: prefs.settings.value.summaryGpu
         _job.value = SummaryJob(id, kind)
+        val cache = File(app.noBackupFilesDir, "litertlm-cache")
         running = scope.launch {
             try {
                 val segs = dao.segmentsNow(id, Pass.FINAL).ifEmpty { dao.segmentsNow(id, Pass.LIVE) }
                 val texts = segs.map { it.text }
                 val t0 = System.nanoTime()
                 val result = withContext(thread) {
-                    LiteLlm(store, spec, useGpu, CONTEXT, File(app.noBackupFilesDir, "litertlm-cache")).also { model = it }.use { m ->
+                    purgeOtherUnit(cache, useGpu)
+                    if (useGpu) gpuMarker.writeText("$id ${kind.name}")
+                    LiteLlm(store, spec, useGpu, CONTEXT, cache).also { model = it }.use { m ->
                         Summarizer(m).summarize(texts, kind, lang) { p ->
                             ensureActive()
                             _job.value = SummaryJob(id, kind, p.step, p.steps, p.promptDone, p.promptTotal, p.text)
@@ -100,6 +125,7 @@ class SummaryService private constructor(context: Context) {
             } catch (e: Throwable) {
                 _job.value = _job.value?.copy(error = e.message ?: e.toString(), gpu = useGpu)
             } finally {
+                gpuMarker.delete()
                 model = null
             }
         }

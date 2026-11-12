@@ -26,6 +26,7 @@ import com.didyme.verbatim.engine.Catalog
 import com.didyme.verbatim.engine.Engines
 import com.didyme.verbatim.engine.ModelSpec
 import com.didyme.verbatim.engine.ModelStore
+import com.didyme.reserve.client.Reserve
 import com.didyme.verbatim.engine.SAMPLE_RATE
 import com.didyme.verbatim.engine.Segmenter
 import kotlinx.coroutines.Dispatchers
@@ -128,7 +129,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
     val allModels: List<ModelSpec> = Catalog.parse(app.assets.open("catalog.json").bufferedReader().readText())
     /** Modèles de transcription seulement : Labo, langues, enregistreur. */
     val catalog: List<ModelSpec> = allModels.filter { it.isAsr }
-    private val store = ModelStore(File(app.filesDir, "models"))
+    private val store = ModelStore.get(app)
     private val bench = Bench(app, store)
     private val probe = DeviceProbe(app)
     /** Transcriptions de l'hôte par modèle/langue puis par phrase (bench-src/export.py). */
@@ -169,36 +170,51 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
     private var benchJob: Job? = null
     private var liveJob: Job? = null
     private var fileJob: Job? = null
-    private val downloadQueue = ArrayDeque<ModelSpec>()
-    private var downloading = false
-
-    private fun modelUi(m: ModelSpec) = ModelUi(m, store.isInstalled(m), store.bytesPresent(m))
+    private fun modelUi(m: ModelSpec) = ModelUi(m, store.isInstalled(m), 0L)
     private fun setModel(id: String, f: (ModelUi) -> ModelUi) = _models.update { l -> l.map { if (it.spec.id == id) f(it) else it } }
     fun installed() = _models.value.filter { it.installed && it.spec.isAsr }.map { it.spec }
+
+    init {
+        // Réserve prévient quand un modèle arrive ou part : on relit l'état de tous.
+        store.addListener { _models.value = allModels.map(::modelUi) }
+    }
 
     fun freeSpace(): Long = StatFs(getApplication<Application>().filesDir.absolutePath).availableBytes
 
     // --- Modèles -------------------------------------------------------------------------
 
-    fun download(m: ModelSpec) {
-        if (downloadQueue.any { it.id == m.id }) return
-        downloadQueue.addLast(m)
-        setModel(m.id) { it.copy(queued = true, error = null) }
-        if (!downloading) pump()
-    }
+    fun download(m: ModelSpec) = download(listOf(m))
 
-    private fun pump() {
-        val m = downloadQueue.removeFirstOrNull() ?: run { downloading = false; return }
-        downloading = true
-        viewModelScope.launch(Dispatchers.IO) {
-            setModel(m.id) { it.copy(downloading = true, queued = false) }
-            val err = runCatching { store.download(m) { b -> setModel(m.id) { it.copy(present = b) } } }.exceptionOrNull()
-            setModel(m.id) { modelUi(m).copy(error = err?.message) }
-            pump()
+    /**
+     * Verbatim n'a plus accès au réseau : les modèles s'installent dans Réserve, qui ouvre sa
+     * feuille de demande (rien ne se télécharge sans accord). L'état se met à jour quand Réserve
+     * prévient.
+     */
+    fun download(ms: List<ModelSpec>) {
+        if (ms.isEmpty()) return
+        val app = getApplication<Application>()
+        if (!store.reserveAvailable()) {
+            ms.forEach { m -> setModel(m.id) { it.copy(error = "Installez Réserve : c'est elle qui télécharge les modèles.") } }
+            return
         }
+        val purpose = when (ms.first().kind) {
+            "asr" -> "Pour transcrire"
+            "mt" -> "Pour traduire"
+            "tts", "tts-data" -> "Pour lire à voix haute"
+            else -> "Pour résumer"
+        }
+        app.startActivity(Reserve.requestIntent(ms.map { it.id }, purpose).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
-    fun delete(m: ModelSpec) { store.delete(m); setModel(m.id) { modelUi(m) } }
+    /** Supprime la copie locale ; un modèle rangé dans Réserve se supprime dans Réserve. */
+    fun delete(m: ModelSpec) {
+        if (store.isLocal(m)) { store.delete(m); setModel(m.id) { modelUi(m) } } else openReserve()
+    }
+
+    fun openReserve() {
+        val app = getApplication<Application>()
+        app.packageManager.getLaunchIntentForPackage(Reserve.PACKAGE)?.let { app.startActivity(it.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)) }
+    }
 
     // --- Banc ----------------------------------------------------------------------------
 

@@ -68,7 +68,7 @@ data class RecorderState(
 class Recorder private constructor(private val context: Context) {
     private val dao = LibraryDb.get(context).dao()
     val catalog: List<ModelSpec> = Catalog.parse(context.assets.open("catalog.json").bufferedReader().readText()).filter { it.isAsr }
-    val store = ModelStore(File(context.filesDir, "models"))
+    val store = ModelStore.get(context)
     val audioDir = File(context.filesDir, "audio").apply { mkdirs() }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)

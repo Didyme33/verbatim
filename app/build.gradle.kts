@@ -8,13 +8,14 @@ plugins {
 android {
     namespace = "com.didyme.verbatim"
     compileSdk = 35
+    ndkVersion = "29.0.14206865"
 
     defaultConfig {
         applicationId = "com.didyme.verbatim"
         minSdk = 29
         targetSdk = 35
-        versionCode = 11
-        versionName = "0.7.0"
+        versionCode = 12
+        versionName = "0.8.0"
 
         // arm64 pour le Pixel, x86_64 pour l'émulateur.
         // `-Ppixel` : arm64 seul, pour l'APK envoyé au téléphone.
@@ -36,6 +37,9 @@ android {
             signingConfig = signingConfigs.getByName("debug")
         }
     }
+
+    // Couche ReserveFs (cpp/reserve_fs.c) : les moteurs lisent les modèles prêtés par Réserve.
+    externalNativeBuild { cmake { path = file("src/main/cpp/CMakeLists.txt") } }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

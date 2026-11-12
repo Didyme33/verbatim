@@ -37,7 +37,7 @@ data class GemmaJob(val recordingId: Long, val lang: String, val done: Int, val 
 class TranslationService private constructor(context: Context) {
     private val dao = LibraryDb.get(context).dao()
     val models: List<ModelSpec> = Catalog.parse(context.assets.open("catalog.json").bufferedReader().readText())
-    val store = ModelStore(File(context.filesDir, "models"))
+    val store = ModelStore.get(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val mt = Executors.newSingleThreadExecutor { Thread(it, "translation") }.asCoroutineDispatcher()
     private val llm = Executors.newSingleThreadExecutor { Thread(it, "gemma") }.asCoroutineDispatcher()

@@ -28,9 +28,22 @@ Verbatim enregistre, transcrit en direct, traduit, lit à voix haute et résume,
 ## Confidentialité
 
 - **Rien ne sort du téléphone.** L'audio, les transcriptions, les traductions et les résumés restent sur l'appareil.
-- **Le réseau ne sert qu'à télécharger les modèles**, depuis Hugging Face, avec vérification **SHA-256** de chaque fichier.
+- **Aucune permission Réseau** (depuis la 0.8). Les modèles sont rangés dans
+  [Réserve](https://github.com/Didyme33/reserve), l'app de modèles commune à Verbatim et Touche :
+  c'est elle qui les télécharge (Hugging Face seulement, empreinte **SHA-256** vérifiée) et qui les
+  prête. Ce que Verbatim enregistre ou transcrit ne peut donc pas quitter le téléphone, même par erreur.
 - **Aucun service Google, aucune télémétrie**, aucun SDK qui appelle le réseau.
-- Les modèles s'installent à la demande, langue par langue, depuis l'écran *Langues et modèles*.
+- Les modèles s'installent à la demande, langue par langue, depuis l'écran *Langues* : « installer »
+  ouvre la feuille de Réserve, rien ne se télécharge sans accord.
+
+### Modèles empruntés à Réserve
+
+Android interdit à une app d'ouvrir par son chemin un fichier rangé chez une autre. Réserve donne
+donc à Verbatim les **descripteurs** des fichiers d'un modèle, et une petite couche native
+(`app/src/main/cpp/reserve_fs.c`) les présente aux moteurs (sherpa-onnx, LiteRT-LM, Bergamot,
+llama.cpp) sous `/reserve/<modèle>/…`, en remplaçant leurs appels `open`, `fopen`, `stat`… Chaque
+ouverture reçoit un descripteur neuf de Réserve. Les modèles installés avant la 0.8 restent lisibles
+sur place jusqu'à ce que Réserve les reprenne (copie vérifiée, puis effacement chez Verbatim).
 
 ---
 
@@ -65,7 +78,7 @@ Traduction (chrF moyen sur 110 paires, 100 phrases FLEURS) : **Bergamot 54,3** �
 
 ```
 app/src/main/java/com/didyme/verbatim/
-├── engine/     Moteurs : catalogue et téléchargements (ModelStore), décodage audio,
+├── engine/     Moteurs : catalogue, ModelStore (modèles locaux ou prêtés par Réserve), décodage audio,
 │               VAD + segmentation, transcripteurs, Bergamot, Piper (Speech),
 │               llama.cpp (Llm), LiteRT-LM (LiteLlm), Summarizer, SummaryText
 ├── recorder/   Enregistrement, passe finale reprenable, services de premier plan,
@@ -73,7 +86,11 @@ app/src/main/java/com/didyme/verbatim/
 ├── data/       Room (bibliothèque, segments, repères, traductions, résumés, FTS4), réglages
 ├── ui/         Jetpack Compose : bibliothèque, enregistrement, lecteur, conversation,
 │               réglages, langues
-└── bench/      « Labo » : banc d'essai embarqué (vitesse, mémoire, qualité sur le téléphone)
+├── bench/      « Labo » : banc d'essai embarqué (vitesse, mémoire, qualité sur le téléphone)
+└── ModelsExport.kt  transfert des anciens modèles vers Réserve (lecture seule, permission signature)
+
+app/src/main/java/com/didyme/reserve/client/   emprunt à Réserve (repris du dépôt reserve)
+app/src/main/cpp/reserve_fs.c                  couche native de prêt
 
 native/
 ├── llama/      JNI llama.cpp (préremplissage par blocs, rappels au fil de l'eau, arrêt immédiat)
