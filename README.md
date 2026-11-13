@@ -44,6 +44,8 @@ donc à Verbatim les **descripteurs** des fichiers d'un modèle, et une petite c
 llama.cpp) sous `/reserve/<modèle>/…`, en remplaçant leurs appels `open`, `fopen`, `stat`… Chaque
 ouverture reçoit un descripteur neuf de Réserve. Les modèles installés avant la 0.8 restent lisibles
 sur place jusqu'à ce que Réserve les reprenne (copie vérifiée, puis effacement chez Verbatim).
+Ces descripteurs sont demandés par un lien *instable* avec Réserve (0.8.1) : avec un lien stable,
+Android arrêtait aussi Verbatim chaque fois qu'il arrêtait Réserve en arrière-plan.
 
 ---
 

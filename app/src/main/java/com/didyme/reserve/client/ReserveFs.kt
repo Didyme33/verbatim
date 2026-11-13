@@ -23,7 +23,11 @@ object ReserveFs {
     @JvmStatic fun open(path: String): Int = try {
         val rel = path.removePrefix("/reserve/")
         val uri = android.net.Uri.parse("content://${Reserve.AUTHORITY}/files/" + android.net.Uri.encode(rel, "/"))
-        (resolver?.openFileDescriptor(uri, "r")?.detachFd() ?: -1).also { if (it >= 0) opened.incrementAndGet() }
+        // Lien « instable » avec Réserve : `openFileDescriptor` en garde un stable tant que le
+        // descripteur rendu n'est pas fermé (jamais, ici), et Android tue alors notre processus
+        // dès qu'il arrête Réserve en arrière-plan (les moteurs chargés étaient perdus).
+        val client = resolver?.acquireUnstableContentProviderClient(Reserve.AUTHORITY)
+        (try { client?.openFile(uri, "r")?.detachFd() } finally { client?.close() } ?: -1).also { if (it >= 0) opened.incrementAndGet() }
     } catch (_: Exception) { -1 }
 
     /** Branche la couche sur une bibliothèque déjà chargée (« liblitertlm_jni.so ») ; renvoie le nombre d'imports remplacés. */
