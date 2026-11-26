@@ -14,7 +14,8 @@ Verbatim enregistre, transcrit en direct, traduit, lit à voix haute et résume,
 |---|---|
 | 🎙️ **Enregistrer** | Démarrage immédiat, audio compressé en Opus, forme d'onde réelle (crêtes en dB), repères posés pendant l'enregistrement. |
 | ✍️ **Transcrire en direct** | Texte qui s'affiche pendant qu'on parle, puis une **passe finale** plus précise et ponctuée une fois l'enregistrement terminé. |
-| 📥 **Importer** | Fichiers audio partagés depuis une autre app, avec choix de la langue. |
+| 🧭 **Détecter la langue** | Langue parlée reconnue d'elle-même, **phrase par phrase** : si l'on passe du français à l'anglais en cours de route, la transcription suit, et chaque phrase se traduit depuis sa propre langue. |
+| 📥 **Importer** | Fichiers audio partagés depuis une autre app, langue détectée ou choisie. |
 | 🔁 **Relire** | Lecture synchronisée (le mot entendu est souligné), correction du texte, recherche plein texte dans toute la bibliothèque. |
 | 🌍 **Traduire** | En direct (écran partagé original / traduction) ou après coup ; vues Original · Traduction · Côte à côte ; retraduction « précision maximale » en option. |
 | 🗣️ **Converser** | Mode face à face : chacun son micro, sa langue, et la traduction lue à voix haute. |
@@ -57,6 +58,7 @@ Android arrêtait aussi Verbatim chaque fois qu'il arrêtait Réserve en arrièr
 | Transcription finale | sherpa-onnx | NVIDIA Parakeet TDT 0.6B v3 |
 | Précision maximale (option) | sherpa-onnx | Cohere Transcribe 2B |
 | Détection de parole | sherpa-onnx | Silero VAD (+ contrôle de gain automatique) |
+| Langue parlée (détectée) | Verbatim | Parakeet v3 transcrit sans qu'on lui donne la langue ; un classifieur de n-grammes de lettres (`assets/langid.txt`, 250 Ko) lit sa sortie, phrase par phrase ; Kroko de la langue en cours pour le texte en continu |
 | Traduction | [Bergamot](https://github.com/mozilla/translations) (Mozilla, natif) | Modèles Firefox Translations, pivot par l'anglais |
 | Traduction « précision max. » (option) | [llama.cpp](https://github.com/ggml-org/llama.cpp) | TranslateGemma 4B (Q4_K_M) |
 | Synthèse vocale | sherpa-onnx | Voix Piper (55 voix, 11 langues) |
@@ -71,6 +73,8 @@ Taux d'erreur de mots en français (FLEURS, 20 phrases) :
 | Cohere 2B | Parakeet v3 | Kroko | Whisper small |
 |---|---|---|---|
 | **6,9 %** | 9,8 % | 12,2 % | 16,7 % |
+
+Langue parlée, sur la sortie réelle de Parakeet (30 phrases FLEURS par langue, 11 langues) : **326/330** phrases entières bien reconnues (Whisper tiny, qui écoute l'audio : 288/330) ; suites de phrases en 12 changements de langue : **72/72**.
 
 Traduction (chrF moyen sur 110 paires, 100 phrases FLEURS) : **Bergamot 54,3** · Opus-MT 51,7 · NLLB 600M 51,7. Sur le Pixel, Parakeet transcrit environ **12× plus vite que le temps réel**.
 

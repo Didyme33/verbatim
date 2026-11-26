@@ -18,6 +18,9 @@ package com.didyme.verbatim.engine
 object ModelChoice {
     const val THREADS = 4
 
+    /** Le modèle de la langue détectée : Parakeet v3 transcrit toutes nos langues sans qu'on la lui donne. */
+    const val AUTO = "parakeet-v3"
+
     fun live(lang: String, installed: List<ModelSpec>): ModelSpec? =
         pick(lang, installed, listOf("kroko-$lang", "parakeet-v3", "canary-180m"))
 

@@ -73,6 +73,9 @@ class StreamingEngine(private val recognizer: OnlineRecognizer) : SpeechEngine {
         return text to end
     }
 
+    /** Oublie l'énoncé en cours (le flux repart à vide). */
+    fun reset(stream: OnlineStream) = recognizer.reset(stream)
+
     override fun close() = recognizer.release()
 
     companion object {

@@ -65,12 +65,12 @@ class Processor private constructor(private val context: Context) {
     }
 
     /** Importe un fichier partagé ou choisi : copie dans l'application, puis transcription. */
-    suspend fun import(uri: Uri, language: String): Long = withContext(Dispatchers.IO) {
+    suspend fun import(uri: Uri, language: String, auto: Boolean = false): Long = withContext(Dispatchers.IO) {
         val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
         } ?: uri.lastPathSegment ?: "Fichier importé"
         val ext = name.substringAfterLast('.', "audio").lowercase().take(5)
-        val id = dao.insert(Recording(title = name, createdAt = System.currentTimeMillis(), language = language, audioFile = "", imported = true, state = RecordingState.ENCODING))
+        val id = dao.insert(Recording(title = name, createdAt = System.currentTimeMillis(), language = language, audioFile = "", imported = true, state = RecordingState.ENCODING, autoLanguage = auto))
         val file = File(recorder.audioDir, "$id.$ext")
         try {
             (context.contentResolver.openInputStream(uri) ?: error("Fichier illisible")).use { input -> file.outputStream().use { input.copyTo(it) } }
@@ -168,8 +168,11 @@ class Processor private constructor(private val context: Context) {
         val id = start.id
         val installed = recorder.installed()
         val model = installed.firstOrNull { it.id == start.finalModel && start.language in it.languages && !it.streaming }
+            ?: (if (start.autoLanguage) installed.firstOrNull { it.id == ModelChoice.AUTO } else null)
             ?: ModelChoice.final(start.language, installed)
         if (model == null) { dao.update(start.copy(state = RecordingState.DONE)); return }
+        // Langue détectée : seul Parakeet la suit ; un autre modèle (Cohere) transcrit dans la langue principale.
+        val detect = start.autoLanguage && model.id == ModelChoice.AUTO
         var r = start.copy(finalModel = model.id)
         dao.update(r)
         val fromMs = r.finalProgressMs
@@ -177,6 +180,11 @@ class Processor private constructor(private val context: Context) {
         val skip = fromMs * SAMPLE_RATE / 1000
         val totalSec = r.durationMs / 1000.0
         publish(id, "Transcription", fromMs / 1000.0 / totalSec.coerceAtLeast(1.0))
+        // Reprise : on repart de la langue de la dernière phrase déjà transcrite.
+        val done = if (detect) dao.segmentsNow(id, Pass.FINAL) else emptyList()
+        val tracker = com.didyme.verbatim.engine.LanguageTracker(com.didyme.verbatim.engine.SpokenLanguage.get(context.assets), done.lastOrNull()?.lang ?: r.language)
+        val ids = ArrayList<Long>()
+        repeat(done.size) { ids += done[it].id }
         withContext(infer) {
             val engine = Engines.create(model, recorder.store, r.language, ModelChoice.THREADS) as OfflineEngine
             try {
@@ -185,7 +193,9 @@ class Processor private constructor(private val context: Context) {
                 pass.onFinal = { t ->
                     runBlocking {
                         waitWhileRecording()
-                        dao.insert(SegmentRow(recordingId = id, pass = Pass.FINAL, startMs = ((t.startSec + offset) * 1000).toLong(), endMs = ((t.endSec + offset) * 1000).toLong(), text = t.text))
+                        val label = if (detect) tracker.next(t.text) else null
+                        ids += dao.insert(SegmentRow(recordingId = id, pass = Pass.FINAL, startMs = ((t.startSec + offset) * 1000).toLong(), endMs = ((t.endSec + offset) * 1000).toLong(), text = t.text, lang = label?.lang))
+                        label?.relabel?.let { i -> label.lang?.let { l -> ids.getOrNull(done.size + i)?.let { dao.setSegmentLang(it, l) } } }
                         r = r.copy(finalProgressMs = ((t.endSec + offset) * 1000).toLong())
                         dao.update(r)
                     }
@@ -209,6 +219,10 @@ class Processor private constructor(private val context: Context) {
             } finally {
                 engine.close()
             }
+        }
+        if (detect) {
+            val segs = dao.segmentsNow(id, Pass.FINAL)
+            com.didyme.verbatim.engine.SpokenLanguage.dominant(segs.map { it.lang to (it.endMs - it.startMs) / 1000.0 })?.let { r = r.copy(language = it) }
         }
         dao.update(r.copy(state = RecordingState.DONE, finalProgressMs = r.durationMs))
         // Texte final ponctué : on le retraduit (la traduction live, elle, suivait Kroko sans ponctuation).

@@ -120,9 +120,14 @@ fun PlayerScreen(id: Long, startAtMs: Long?, onBack: () -> Unit, onLanguages: ()
 
     val segs = if ((showLive || final.isEmpty())) live else final
     val pass = if (showLive || final.isEmpty()) Pass.LIVE else Pass.FINAL
+    /** Langues parlées, dans l'ordre d'apparition (langue détectée), sinon celle de l'enregistrement. */
+    val langs = remember(segs) { segs.mapNotNull { it.lang }.distinct() }.ifEmpty { listOf(r.language) }
+    val mixed = langs.size > 1
+    /** Langues dont la traduction vers la cible est impossible (modèles manquants). */
+    val untranslatable = remember(langs, target) { if (target == null) emptySet() else langs.filter { it != target && !svc.canTranslate(it, target) }.toSet() }
     // Traduction (Bergamot) des segments qui n'en ont pas encore : rapide, faite d'office.
     LaunchedEffect(target, pass, segs.size, refill) {
-        if (target != null && svc.canTranslate(r.language, target)) {
+        if (target != null && svc.canTranslateAny(langs, target)) {
             filling = true
             runCatching { svc.fill(id, pass, r.language, target) }
             filling = false
@@ -159,7 +164,8 @@ fun PlayerScreen(id: Long, startAtMs: Long?, onBack: () -> Unit, onLanguages: ()
                     BareIconButton(Icons.More, "Plus d'actions") { menu = true }
                     DropdownMenu(menu, { menu = false }) {
                         DropdownMenuItem({ Text("Renommer") }, { menu = false; renaming = true })
-                        val cohere = recorder.installed().any { it.id == ModelChoice.MAX_PRECISION && r.language in it.languages }
+                        // Cohere transcrit dans une seule langue : pas pour un enregistrement qui en mêle plusieurs.
+                        val cohere = !mixed && recorder.installed().any { it.id == ModelChoice.MAX_PRECISION && r.language in it.languages }
                         DropdownMenuItem(
                             { Text(if (cohere) "Retranscrire en précision maximale" else "Précision maximale : installer Cohere") },
                             { menu = false; if (cohere) scope.launch { processor.retranscribe(id, ModelChoice.MAX_PRECISION) } else onLanguages() },
@@ -176,7 +182,7 @@ fun PlayerScreen(id: Long, startAtMs: Long?, onBack: () -> Unit, onLanguages: ()
             Column {
                 Text(r.title, style = Type.Title.copy(fontSize = 28.sp, lineHeight = 32.sp), modifier = Modifier.clickable(onClickLabel = "Renommer") { renaming = true })
                 Text(
-                    "%s · %s · %s".format(SimpleDateFormat("d MMM, HH:mm", Locale.FRANCE).format(Date(r.createdAt)), clock(r.durationMs), LANGUAGE_NAMES[r.language] ?: r.language),
+                    "%s · %s · %s".format(SimpleDateFormat("d MMM, HH:mm", Locale.FRANCE).format(Date(r.createdAt)), clock(r.durationMs), langs.joinToString(" + ") { LANGUAGE_NAMES[it] ?: it }),
                     style = Type.Small, modifier = Modifier.padding(top = 6.dp),
                 )
             }
@@ -211,7 +217,7 @@ fun PlayerScreen(id: Long, startAtMs: Long?, onBack: () -> Unit, onLanguages: ()
                     Icon(Icons.Arrow, null, Modifier.size(14.dp), tint = Ink.Text)
                     Text("Traduire…", style = Type.Ui.copy(fontSize = 13.sp))
                 }
-                TargetMenu(targetMenu, { targetMenu = false }, r.language, null, allowNone = false, onPick = ::setTarget, onInstall = onLanguages)
+                TargetMenu(targetMenu, { targetMenu = false }, r.language, null, allowNone = false, onPick = ::setTarget, onInstall = onLanguages, includeSource = mixed)
             } else {
                 Row(Modifier.clip(RoundedCornerShape(16.dp)).border(1.dp, Ink.Border, RoundedCornerShape(16.dp))) {
                     Segment("Original", mode == "original") { view = "original" }
@@ -229,7 +235,7 @@ fun PlayerScreen(id: Long, startAtMs: Long?, onBack: () -> Unit, onLanguages: ()
                             Text("${langName(target)} · ${if (filling) "traduction…" else engine}", style = Type.Ui.copy(fontSize = 13.sp))
                             Icon(Icons.ChevronDown, null, Modifier.size(14.dp), tint = Ink.Text)
                         }
-                        TargetMenu(targetMenu, { targetMenu = false }, r.language, target, allowNone = true, onPick = ::setTarget, onInstall = onLanguages)
+                        TargetMenu(targetMenu, { targetMenu = false }, r.language, target, allowNone = true, onPick = ::setTarget, onInstall = onLanguages, includeSource = mixed)
                     }
                     val job = gemma?.takeIf { it.recordingId == id }
                     when {
@@ -285,15 +291,21 @@ fun PlayerScreen(id: Long, startAtMs: Long?, onBack: () -> Unit, onLanguages: ()
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(clock(seg.startMs), style = Type.Time.copy(color = if (current) Ink.Accent else Ink.Muted))
+                        if (mixed) segs.indexOf(seg).let { k -> LanguageChange(seg.lang, segs.getOrNull(k - 1)?.lang, first = k == 0) }
                         if (marked) Icon(Icons.BookmarkFilled, "Repère", Modifier.size(11.dp), tint = Ink.Accent)
                     }
                     val tr = byId[seg.id]?.text
+                    val from = seg.lang ?: r.language
+                    // Langue détectée : une phrase déjà dans la langue d'arrivée ne se répète pas côte à côte.
+                    val same = from == target
+                    val noModel = from in untranslatable
+                    val waiting = if (noModel) "${langName(from)} → ${langName(target)} : modèle à installer" else "…"
                     if (mode != "translation") Text(
                         if (current && spokenIdx == null) underlineCurrentWord(seg, pos) else buildAnnotatedString { append(seg.text) },
                         style = Type.Body.copy(fontSize = if (mode == "side") 18.sp else 19.sp, lineHeight = if (mode == "side") 26.sp else 28.sp),
                     )
-                    if (mode == "translation") Text(tr ?: "…", style = Type.Body.copy(fontSize = 19.sp, lineHeight = 28.sp, color = if (tr != null) Ink.Text else Ink.Faint))
-                    if (mode == "side") Text(tr ?: "…", style = Type.Body.copy(fontSize = 17.sp, lineHeight = 25.sp, fontStyle = FontStyle.Italic, color = if (tr != null) Ink.Snippet else Ink.Faint))
+                    if (mode == "translation") Text(tr ?: waiting, style = if (tr == null && noModel) Type.Small.copy(color = Ink.Faint) else Type.Body.copy(fontSize = 19.sp, lineHeight = 28.sp, color = if (tr != null) Ink.Text else Ink.Faint))
+                    if (mode == "side" && !same) Text(tr ?: waiting, style = if (tr == null && noModel) Type.Small.copy(color = Ink.Faint) else Type.Body.copy(fontSize = 17.sp, lineHeight = 25.sp, fontStyle = FontStyle.Italic, color = if (tr != null) Ink.Snippet else Ink.Faint))
                 }
             }
         }

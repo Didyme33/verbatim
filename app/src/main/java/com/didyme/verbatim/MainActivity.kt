@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
                         Screen.Conversation -> ConversationScreen(onBack = ::back, onLanguages = { go(Screen.Languages) })
                     }
                     importing?.let { uri ->
-                        ImportSheet(uri, onDismiss = { importing = null }) { lang -> importing = null; import(uri, lang) }
+                        ImportSheet(uri, onDismiss = { importing = null }) { lang, auto -> importing = null; import(uri, lang, auto) }
                     }
                 }
             }
@@ -178,9 +178,9 @@ class MainActivity : ComponentActivity() {
         while (stack.size > 1 && stack.last() != Screen.Recording) stack.removeAt(stack.lastIndex)
     }
 
-    private fun import(uri: Uri, lang: String) {
+    private fun import(uri: Uri, lang: String, auto: Boolean) {
         lifecycleScope.launch {
-            runCatching { Processor.get(this@MainActivity).import(uri, lang) }
+            runCatching { Processor.get(this@MainActivity).import(uri, lang, auto) }
                 .onSuccess { id -> go(Screen.Player(id, null)) }
                 .onFailure { Toast.makeText(this@MainActivity, "Import impossible : ${it.message}", Toast.LENGTH_LONG).show() }
         }
@@ -196,7 +196,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun startRecording() {
-        Prefs.get(this).settings.value.let { Recorder.get(this).start(it.language, it.translateTo) }
+        Prefs.get(this).settings.value.let { Recorder.get(this).start(it.language, it.translateTo, it.autoLanguage) }
         RecordingService.start(this)
         go(Screen.Recording)
     }

@@ -61,14 +61,25 @@ class TranslationService private constructor(context: Context) {
         (bergamot ?: Bergamot(store, models).also { bergamot = it }).translate(texts, src, tgt)
     }
 
-    /** Traduit (Bergamot) les segments d'une passe qui n'ont pas encore de traduction dans [tgt]. */
+    /**
+     * Traduit (Bergamot) les segments d'une passe qui n'ont pas encore de traduction dans [tgt].
+     * Chaque segment part de sa langue ([com.didyme.verbatim.data.SegmentRow.lang], sinon [src]) ;
+     * un segment déjà dans la langue d'arrivée est sa propre traduction.
+     */
     suspend fun fill(id: Long, pass: Pass, src: String, tgt: String) {
-        if (src == tgt || !canTranslate(src, tgt)) return
-        for (batch in dao.untranslated(id, pass, tgt).chunked(BATCH)) {
-            val out = translate(batch.map { it.text }, src, tgt)
-            batch.zip(out).forEach { (seg, text) -> dao.upsert(TranslationRow(segmentId = seg.id, lang = tgt, engine = ENGINE_MT, text = text)) }
+        val todo = dao.untranslated(id, pass, tgt)
+        for ((lang, segs) in todo.groupBy { it.lang ?: src }) {
+            if (lang == tgt) { segs.forEach { dao.upsert(TranslationRow(segmentId = it.id, lang = tgt, engine = ENGINE_MT, text = it.text)) }; continue }
+            if (!canTranslate(lang, tgt)) continue
+            for (batch in segs.chunked(BATCH)) {
+                val out = translate(batch.map { it.text }, lang, tgt)
+                batch.zip(out).forEach { (seg, text) -> dao.upsert(TranslationRow(segmentId = seg.id, lang = tgt, engine = ENGINE_MT, text = text)) }
+            }
         }
     }
+
+    /** Une traduction possible d'au moins une langue de [langs] vers [tgt] (ou rien à traduire). */
+    fun canTranslateAny(langs: Collection<String>, tgt: String) = langs.all { it == tgt } || langs.any { it != tgt && canTranslate(it, tgt) }
 
     /** Retraduit tout un enregistrement avec TranslateGemma, phrase par phrase, en tâche de fond. */
     fun retranslateMax(id: Long, pass: Pass, src: String, tgt: String) {
@@ -84,7 +95,8 @@ class TranslationService private constructor(context: Context) {
                     Llm(store, spec).also { gemmaModel = it }.use { model ->
                         for (seg in segs) {
                             ensureActive()
-                            val text = model.translate(seg.text, src, tgt)
+                            val from = seg.lang ?: src
+                            val text = if (from == tgt) seg.text else model.translate(seg.text, from, tgt)
                             dao.upsert(TranslationRow(segmentId = seg.id, lang = tgt, engine = ENGINE_LLM, text = text))
                             _gemma.value = GemmaJob(id, tgt, ++done, total)
                         }

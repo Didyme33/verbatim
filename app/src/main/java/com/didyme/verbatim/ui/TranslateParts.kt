@@ -45,7 +45,7 @@ fun TranslatePill(source: String, target: String?, label: String = "Choisir la l
  * la choisir mène à l'écran Langues ([onInstall]).
  */
 @Composable
-fun TargetMenu(expanded: Boolean, onDismiss: () -> Unit, source: String, current: String?, allowNone: Boolean, onPick: (String?) -> Unit, onInstall: () -> Unit) {
+fun TargetMenu(expanded: Boolean, onDismiss: () -> Unit, source: String, current: String?, allowNone: Boolean, onPick: (String?) -> Unit, onInstall: () -> Unit, includeSource: Boolean = false) {
     val ctx = LocalContext.current
     val svc = remember { TranslationService.get(ctx) }
     DropdownMenu(expanded, onDismiss, modifier = Modifier.background(Ink.Card)) {
@@ -56,7 +56,8 @@ fun TargetMenu(expanded: Boolean, onDismiss: () -> Unit, source: String, current
             )
             HorizontalDivider(color = Ink.Rule)
         }
-        LANGUAGE_NAMES.keys.filter { it != source }.forEach { code ->
+        // Langue détectée : la langue en cours peut aussi être la langue d'arrivée (les autres s'y traduisent).
+        LANGUAGE_NAMES.keys.filter { includeSource || it != source }.forEach { code ->
             val missing = remember(code, expanded) { svc.missing(source, code) }
             DropdownMenuItem(
                 text = {

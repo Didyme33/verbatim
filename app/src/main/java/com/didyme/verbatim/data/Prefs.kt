@@ -6,7 +6,10 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
 data class Settings(
+    /** Langue parlée choisie à la main ; avec [autoLanguage], la langue supposée au départ. */
     val language: String = "fr",
+    /** Langue parlée détectée (et suivie si elle change en cours de route). */
+    val autoLanguage: Boolean = true,
     /** Passe finale lancée d'office après chaque enregistrement ou import. */
     val autoFinal: Boolean = true,
     /** Passe finale seulement téléphone en charge. */
@@ -35,6 +38,7 @@ class Prefs private constructor(context: Context) {
 
     private fun load() = Settings(
         language = sp.getString("language", "fr")!!,
+        autoLanguage = sp.getBoolean("autoLanguage", true),
         autoFinal = sp.getBoolean("autoFinal", true),
         chargingOnly = sp.getBoolean("chargingOnly", false),
         theme = sp.getString("theme", "system")!!,
@@ -48,7 +52,7 @@ class Prefs private constructor(context: Context) {
 
     fun update(f: (Settings) -> Settings) {
         val s = f(_settings.value)
-        sp.edit().putString("language", s.language).putBoolean("autoFinal", s.autoFinal).putBoolean("chargingOnly", s.chargingOnly).putString("theme", s.theme)
+        sp.edit().putString("language", s.language).putBoolean("autoLanguage", s.autoLanguage).putBoolean("autoFinal", s.autoFinal).putBoolean("chargingOnly", s.chargingOnly).putString("theme", s.theme)
             .putString("translateTo", s.translateTo).putString("conversationLang", s.conversationLang).putBoolean("speakAloud", s.speakAloud)
             .putString("voices", s.voices.entries.joinToString(",") { "${it.key}=${it.value}" })
             .putBoolean("summaryGpu", s.summaryGpu).putString("summaryKind", s.summaryKind).apply()

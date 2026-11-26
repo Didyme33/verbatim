@@ -25,6 +25,11 @@ data class Recording(
     val error: String? = null,
     /** Langue de traduction choisie (pendant l'enregistrement ou à la lecture), ou null. */
     val translateTo: String? = null,
+    /**
+     * Langue détectée (v0.9) : [language] est alors la langue la plus parlée, et chaque segment
+     * porte la sienne ([SegmentRow.lang]).
+     */
+    @ColumnInfo(defaultValue = "0") val autoLanguage: Boolean = false,
 )
 
 /** Un segment de texte horodaté. La passe finale remplace la passe live une fois terminée. */
@@ -40,6 +45,8 @@ data class SegmentRow(
     val startMs: Long,
     val endMs: Long,
     val text: String,
+    /** Langue détectée du segment (enregistrement en langue détectée), sinon null = [Recording.language]. */
+    val lang: String? = null,
 )
 
 /**
@@ -124,6 +131,8 @@ interface LibraryDao {
 
     @Query("UPDATE segment SET text = :text WHERE id = :id") suspend fun editSegment(id: Long, text: String)
     @Query("UPDATE recording SET translateTo = :lang WHERE id = :id") suspend fun setTranslateTo(id: Long, lang: String?)
+    @Query("UPDATE recording SET language = :lang WHERE id = :id") suspend fun setLanguage(id: Long, lang: String)
+    @Query("UPDATE segment SET lang = :lang WHERE id = :id") suspend fun setSegmentLang(id: Long, lang: String)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(t: TranslationRow): Long
     @Query("SELECT t.* FROM translation t JOIN segment s ON s.id = t.segmentId WHERE s.recordingId = :id AND t.lang = :lang")
@@ -160,7 +169,7 @@ interface LibraryDao {
     suspend fun search(query: String): List<SearchHit>
 }
 
-@Database(entities = [Recording::class, SegmentRow::class, SegmentFts::class, Bookmark::class, TranslationRow::class, SummaryRow::class], version = 4, exportSchema = false)
+@Database(entities = [Recording::class, SegmentRow::class, SegmentFts::class, Bookmark::class, TranslationRow::class, SummaryRow::class], version = 5, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class LibraryDb : RoomDatabase() {
     abstract fun dao(): LibraryDao
@@ -190,10 +199,18 @@ abstract class LibraryDb : RoomDatabase() {
             }
         }
 
+        /** v0.9 : langue détectée, par segment. */
+        val MIGRATION_4_5 = object : androidx.room.migration.Migration(4, 5) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `recording` ADD COLUMN `autoLanguage` INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE `segment` ADD COLUMN `lang` TEXT")
+            }
+        }
+
         @Volatile private var instance: LibraryDb? = null
         fun get(context: Context): LibraryDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, LibraryDb::class.java, "library.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
                 .build().also { instance = it }
         }
     }

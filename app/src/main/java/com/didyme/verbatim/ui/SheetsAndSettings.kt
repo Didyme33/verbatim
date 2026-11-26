@@ -42,10 +42,11 @@ private fun mo(b: Long) = if (b >= 1e9) "%.1f Go".format(b / 1e9).replace('.', '
 /** Fichier reçu (partage, « Ouvrir avec », bouton Importer) : on choisit la langue, puis on transcrit. */
 @OptIn(ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun ImportSheet(uri: Uri, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
+fun ImportSheet(uri: Uri, onDismiss: () -> Unit, onConfirm: (lang: String, auto: Boolean) -> Unit) {
     val ctx = LocalContext.current
     val prefs = remember { Prefs.get(ctx) }
     var lang by remember { mutableStateOf(prefs.settings.value.language) }
+    var auto by remember { mutableStateOf(prefs.settings.value.autoLanguage) }
     val name = remember(uri) {
         runCatching { ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()
             ?: uri.lastPathSegment ?: "Fichier"
@@ -53,7 +54,7 @@ fun ImportSheet(uri: Uri, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
     var duration by remember(uri) { mutableStateOf<Double?>(null) }
     LaunchedEffect(uri) { duration = withContext(Dispatchers.IO) { AudioDecoder.duration(ctx, uri) } }
     val installed = remember { Recorder.get(ctx).installed() }
-    val model = ModelChoice.final(lang, installed)
+    val model = (if (auto) installed.firstOrNull { it.id == ModelChoice.AUTO } else null) ?: ModelChoice.final(lang, installed)
     val estimate = duration?.let { d -> model?.let { m -> ModelChoice.RTF[m.id]?.let { d * it } } }
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Ink.Card, dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 16.dp).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Ink.Border)) }) {
@@ -72,7 +73,8 @@ fun ImportSheet(uri: Uri, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text("Langue parlée", style = Type.Small)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LANGUAGE_NAMES.forEach { (code, n) -> Pill(n, code == lang) { lang = code } }
+                    Pill("Détecter", auto) { auto = true }
+                    LANGUAGE_NAMES.forEach { (code, n) -> Pill(n, !auto && code == lang) { lang = code; auto = false } }
                 }
             }
             Text(
@@ -85,7 +87,7 @@ fun ImportSheet(uri: Uri, onDismiss: () -> Unit, onConfirm: (String) -> Unit) {
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onDismiss, Modifier.weight(1f).height(52.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Ink.Border)) { Text("Annuler", color = Ink.Text) }
-                Button({ onConfirm(lang) }, Modifier.weight(2f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink.Accent, contentColor = Ink.OnAccent)) { Text("Transcrire", fontSize = 15.sp) }
+                Button({ onConfirm(lang, auto && installed.any { it.id == ModelChoice.AUTO }) }, Modifier.weight(2f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink.Accent, contentColor = Ink.OnAccent)) { Text("Transcrire", fontSize = 15.sp) }
             }
         }
     }
@@ -310,8 +312,8 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
         HorizontalDivider(color = Ink.Rule)
         Section("Enregistrement")
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Langue par défaut", style = Type.Ui, modifier = Modifier.weight(1f))
-            LanguagePicker(s.language) { l -> prefs.update { it.copy(language = l) } }
+            Text("Langue parlée", style = Type.Ui, modifier = Modifier.weight(1f))
+            LanguagePicker(s.language, s.autoLanguage) { l -> prefs.update { if (l == null) it.copy(autoLanguage = true) else it.copy(language = l, autoLanguage = false) } }
         }
         HorizontalDivider(color = Ink.Rule)
         Line("Qualité audio", "Opus 24 kbit/s mono, environ 11 Mo par heure", "Voix")

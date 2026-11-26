@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -115,7 +117,7 @@ fun LibraryScreen(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Ink.Paper).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 20.dp, top = 8.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            LanguagePicker(settings.language) { l -> prefs.update { it.copy(language = l) } }
+            LanguagePicker(settings.language, settings.autoLanguage) { l -> prefs.update { if (l == null) it.copy(autoLanguage = true) else it.copy(language = l, autoLanguage = false) } }
             Row(
                 Modifier.weight(1f).height(56.dp).clip(RoundedCornerShape(28.dp)).background(Ink.Accent)
                     .clickable(role = Role.Button, onClick = if (rec.phase == RecorderState.Phase.IDLE) onRecord else onShowRecording),
@@ -147,18 +149,30 @@ fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = 
     }
 }
 
+/** Langue parlée : détectée ([auto], choix `null`) ou imposée. */
 @Composable
-fun LanguagePicker(language: String, onPick: (String) -> Unit) {
+fun LanguagePicker(language: String, auto: Boolean, onPick: (String?) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Box(
             Modifier.height(56.dp).clip(RoundedCornerShape(28.dp)).background(Ink.Card).border(1.dp, Ink.Border, RoundedCornerShape(28.dp))
-                .clickable(role = Role.Button, onClickLabel = "Choisir la langue") { open = true }.padding(horizontal = 16.dp),
+                .clickable(role = Role.Button, onClickLabel = "Choisir la langue parlée") { open = true }.padding(horizontal = 16.dp)
+                .semantics { contentDescription = if (auto) "Langue parlée : détectée" else "Langue parlée : ${LANGUAGE_NAMES[language] ?: language}" },
             contentAlignment = Alignment.Center,
-        ) { Text(language.uppercase(), style = Type.Ui.copy(fontSize = 14.sp)) }
-        DropdownMenu(open, { open = false }) {
+        ) { Text(if (auto) "AUTO" else language.uppercase(), style = Type.Ui.copy(fontSize = 14.sp)) }
+        DropdownMenu(open, { open = false }, modifier = Modifier.background(Ink.Card)) {
+            DropdownMenuItem(
+                text = {
+                    Column {
+                        Text("Détecter la langue", style = Type.Ui.copy(fontWeight = if (auto) FontWeight(600) else FontWeight(400)))
+                        Text("Suit les changements de langue", style = Type.Small.copy(fontSize = 12.sp))
+                    }
+                },
+                onClick = { onPick(null); open = false },
+            )
+            HorizontalDivider(color = Ink.Rule)
             LANGUAGE_NAMES.forEach { (code, name) ->
-                DropdownMenuItem(text = { Text(name, style = Type.Ui.copy(fontWeight = if (code == language) FontWeight(600) else FontWeight(400))) }, onClick = { onPick(code); open = false })
+                DropdownMenuItem(text = { Text(name, style = Type.Ui.copy(fontWeight = if (!auto && code == language) FontWeight(600) else FontWeight(400))) }, onClick = { onPick(code); open = false })
             }
         }
     }

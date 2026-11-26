@@ -43,7 +43,7 @@ fun RecordingScreen(onBack: () -> Unit, onFinished: (Long) -> Unit, onLanguages:
     val targetPill: @Composable () -> Unit = {
         Box {
             TranslatePill(s.language, s.translateTo) { picker = true }
-            TargetMenu(picker, { picker = false }, s.language, s.translateTo, allowNone = true, onPick = ::pickTarget, onInstall = onLanguages)
+            TargetMenu(picker, { picker = false }, s.language, s.translateTo, allowNone = true, onPick = ::pickTarget, onInstall = onLanguages, includeSource = s.auto)
         }
     }
     val list = rememberLazyListState()
@@ -59,6 +59,7 @@ fun RecordingScreen(onBack: () -> Unit, onFinished: (Long) -> Unit, onLanguages:
     if (s.translateTo != null) { TranslatedRecording(s, recorder, onBack, targetPill); return }
     val modelName = when {
         s.model == null -> "sans live"
+        s.auto -> "langue détectée · Parakeet" + if (s.partialModel != null) " + Kroko" else ""
         s.model!!.startsWith("kroko") -> "live · Kroko"
         s.model!!.startsWith("parakeet") -> "live · Parakeet"
         else -> "live · ${s.model}"
@@ -98,6 +99,7 @@ fun RecordingScreen(onBack: () -> Unit, onFinished: (Long) -> Unit, onLanguages:
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(clock((line.startSec * 1000).toLong()), style = Type.Time)
+                        if (s.auto) LanguageChange(line.lang, s.lines.getOrNull(i - 1)?.lang, first = i == 0)
                         // Repères posés pendant cette phrase ou juste avant la suivante.
                         val next = s.lines.getOrNull(i + 1)?.startSec?.times(1000)?.toLong() ?: Long.MAX_VALUE
                         if (s.bookmarks.any { it >= (line.startSec * 1000).toLong() && it < next }) Icon(Icons.BookmarkFilled, "Repère", Modifier.size(11.dp), tint = Ink.Accent)
@@ -150,7 +152,11 @@ private fun TranslatedRecording(s: com.didyme.verbatim.recorder.RecorderState, r
     LaunchedEffect(s.lines.size, s.translations.size) { if (s.lines.isNotEmpty()) bottom.animateScrollToItem(maxOf(0, s.lines.size)) }
     val target = s.translateTo ?: return
     val ctx = LocalContext.current
-    val ready = remember(target) { com.didyme.verbatim.recorder.TranslationService.get(ctx).canTranslate(s.language, target) }
+    val svc = remember { com.didyme.verbatim.recorder.TranslationService.get(ctx) }
+    val ready = remember(target, s.language) { s.language == target || svc.canTranslate(s.language, target) }
+    /** Langue détectée : les langues parlées qui se traduisent vers la cible. */
+    val spoken = s.lines.mapNotNull { it.lang }.distinct()
+    val ok = remember(target, spoken) { spoken.filter { it == target || svc.canTranslate(it, target) }.toSet() }
 
     Column(Modifier.fillMaxSize().background(Ink.Paper).statusBarsPadding()) {
         Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp).height(44.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -171,9 +177,12 @@ private fun TranslatedRecording(s: com.didyme.verbatim.recorder.RecorderState, r
 
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = top, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom)) {
             if (s.model != null && !s.liveReady) item { Text("Chargement du modèle… l'audio est déjà enregistré.", style = Type.Small) }
-            itemsIndexed(s.lines) { _, line ->
+            itemsIndexed(s.lines) { i, line ->
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(clock((line.startSec * 1000).toLong()), style = Type.Time)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text(clock((line.startSec * 1000).toLong()), style = Type.Time)
+                        if (s.auto) LanguageChange(line.lang, s.lines.getOrNull(i - 1)?.lang, first = i == 0)
+                    }
                     Text(line.text, style = Type.Body.copy(fontSize = 20.sp, lineHeight = 29.sp))
                 }
             }
@@ -190,12 +199,15 @@ private fun TranslatedRecording(s: com.didyme.verbatim.recorder.RecorderState, r
 
         Column(Modifier.weight(1f).fillMaxWidth().padding(top = 10.dp).background(Ink.Tint)) {
             LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = bottom, contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.Bottom)) {
-                if (!ready) item { Text("Modèles de traduction manquants pour cette paire : à installer dans Langues.", style = Type.Small.copy(color = Ink.Busy)) }
+                if (!ready && !s.auto) item { Text("Modèles de traduction manquants pour cette paire : à installer dans Langues.", style = Type.Small.copy(color = Ink.Busy)) }
                 itemsIndexed(s.lines) { i, line ->
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(clock((line.startSec * 1000).toLong()), style = Type.Time)
                         val t = s.translations[i]
-                        Text(t ?: "…", style = Type.Body.copy(fontSize = 20.sp, lineHeight = 29.sp, fontStyle = FontStyle.Italic, color = if (t != null) Ink.Text else Ink.Faint))
+                        val from = line.lang ?: s.language
+                        val noModel = t == null && from != target && from !in ok
+                        if (noModel) Text("${langName(from)} → ${langName(target)} : modèle à installer", style = Type.Small.copy(color = Ink.Faint))
+                        else Text(t ?: "…", style = Type.Body.copy(fontSize = 20.sp, lineHeight = 29.sp, fontStyle = FontStyle.Italic, color = if (t != null) Ink.Text else Ink.Faint))
                     }
                 }
                 item { Text("Chaque phrase est traduite dès qu'elle est terminée.", style = Type.Small.copy(fontSize = 12.sp)) }
@@ -223,4 +235,14 @@ private fun TranslatedRecording(s: com.didyme.verbatim.recorder.RecorderState, r
             }
         }
     }
+}
+
+/**
+ * Langue détectée : le nom de la langue à côté de l'heure, à la première phrase et à chaque
+ * changement (« 0:42 · ANGLAIS »).
+ */
+@Composable
+fun LanguageChange(lang: String?, previous: String?, first: Boolean) {
+    if (lang == null || (!first && lang == previous)) return
+    Text("· " + langName(lang).uppercase(), style = Type.Time.copy(color = if (first) Ink.Muted else Ink.Accent), modifier = Modifier.semantics { contentDescription = "En ${langName(lang).lowercase()}" })
 }
