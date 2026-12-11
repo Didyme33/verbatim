@@ -1,3 +1,0 @@
-/home/didyme/verbatim/app/.cxx/RelWithDebInfo/c2a3n103/arm64-v8a/CMakeFiles/reservefs.dir
-/home/didyme/verbatim/app/.cxx/RelWithDebInfo/c2a3n103/arm64-v8a/CMakeFiles/edit_cache.dir
-/home/didyme/verbatim/app/.cxx/RelWithDebInfo/c2a3n103/arm64-v8a/CMakeFiles/rebuild_cache.dir

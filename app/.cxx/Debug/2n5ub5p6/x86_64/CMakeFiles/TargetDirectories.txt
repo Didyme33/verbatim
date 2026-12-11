@@ -1,3 +1,0 @@
-/home/didyme/verbatim/app/.cxx/Debug/2n5ub5p6/x86_64/CMakeFiles/reservefs.dir
-/home/didyme/verbatim/app/.cxx/Debug/2n5ub5p6/x86_64/CMakeFiles/edit_cache.dir
-/home/didyme/verbatim/app/.cxx/Debug/2n5ub5p6/x86_64/CMakeFiles/rebuild_cache.dir
