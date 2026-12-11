@@ -6,6 +6,14 @@ Verbatim enregistre, transcrit en direct, traduit, lit à voix haute et résume,
 
 > Application personnelle, non publiée sur un store.
 
+<p align="center">
+  <img src="docs/captures/lecteur.png" width="270" alt="Un enregistrement transcrit par Parakeet, avec sa forme d'onde">
+  <img src="docs/captures/traduction.png" width="270" alt="La transcription et sa traduction anglaise par Bergamot, côte à côte">
+  <img src="docs/captures/resume.png" width="270" alt="Le résumé écrit par Gemma 4 sur le téléphone">
+</p>
+
+<p align="center"><sub>Captures sur émulateur : extraits audio du corpus FLEURS, transcrits, traduits et résumés hors ligne.</sub></p>
+
 ---
 
 ## Ce que fait l'application
