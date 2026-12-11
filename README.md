@@ -149,3 +149,5 @@ Kotlin 2.4 · Jetpack Compose (Material 3) · Room 2.8 · Coroutines · AGP 8.13
 ## Licences des composants
 
 sherpa-onnx, LiteRT-LM et Gemma 4 : Apache 2.0 · llama.cpp : MIT · Bergamot : MPL 2.0. Chaque modèle téléchargé garde sa propre licence (voir sa fiche Hugging Face).
+
+Extraits audio de test (`app/src/main/assets/corpus/`, `bench-src/corpus/`) : FLEURS (Google), CC BY 4.0 — A. Conneau et al., « FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech », 2022.
