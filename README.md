@@ -146,6 +146,10 @@ native/bergamot/build.sh    # source : mozilla/translations/inference
 
 Kotlin 2.4 · Jetpack Compose (Material 3) · Room 2.8 · Coroutines · AGP 8.13 · sherpa-onnx 1.13.8 · LiteRT-LM 0.18 · llama.cpp · Bergamot · NDK 29
 
+## Licence
+
+Code de Verbatim : GNU GPL v3 (`LICENSE`).
+
 ## Licences des composants
 
 sherpa-onnx, LiteRT-LM et Gemma 4 : Apache 2.0 · llama.cpp : MIT · Bergamot : MPL 2.0. Chaque modèle téléchargé garde sa propre licence (voir sa fiche Hugging Face).
