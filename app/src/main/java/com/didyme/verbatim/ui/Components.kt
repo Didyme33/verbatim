@@ -50,7 +50,8 @@ private fun strokeIcon(vararg paths: String, fill: Boolean = false): ImageVector
 object Icons {
     val Back = strokeIcon("M15 5l-7 7 7 7")
     val Search = strokeIcon("M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14z", "M20 20l-4-4")
-    val Settings = strokeIcon("M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z", "M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1")
+    /** Roue crantée : huit dents autour d'un moyeu. */
+    val Settings = strokeIcon("M10.34 5.1L10.66 2.49L13.34 2.49L13.66 5.1A7.1 7.1 0 0 1 15.71 5.95L17.78 4.33L19.67 6.22L18.05 8.29A7.1 7.1 0 0 1 18.9 10.34L21.51 10.66L21.51 13.34L18.9 13.66A7.1 7.1 0 0 1 18.05 15.71L19.67 17.78L17.78 19.67L15.71 18.05A7.1 7.1 0 0 1 13.66 18.9L13.34 21.51L10.66 21.51L10.34 18.9A7.1 7.1 0 0 1 8.29 18.05L6.22 19.67L4.33 17.78L5.95 15.71A7.1 7.1 0 0 1 5.1 13.66L2.49 13.34L2.49 10.66L5.1 10.34A7.1 7.1 0 0 1 5.95 8.29L4.33 6.22L6.22 4.33L8.29 5.95A7.1 7.1 0 0 1 10.34 5.1z", "M12 9a3 3 0 1 0 0 6a3 3 0 1 0 0-6z")
     val More = strokeIcon("M5 10.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM12 10.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2zM19 10.4a1.6 1.6 0 1 0 0 3.2a1.6 1.6 0 1 0 0-3.2z", fill = true)
     val Pause = strokeIcon("M9 6v12M15 6v12")
     val Play = strokeIcon("M8 5l11 7-11 7z", fill = true)
