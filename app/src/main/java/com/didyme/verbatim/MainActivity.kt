@@ -109,7 +109,8 @@ class MainActivity : ComponentActivity() {
                             onSettings = { go(Screen.Settings) },
                             onLanguages = { go(Screen.Languages) },
                             onConversation = ::openConversation,
-                            noModel = models.none { it.installed },
+                            // Une langue (transcription) : Gemma, les traductions ou les voix déjà dans Réserve ne comptent pas.
+                            noModel = models.none { it.installed && it.spec.isAsr },
                         )
                         Screen.Recording -> RecordingScreen(onBack = ::back, onFinished = { id -> stack.removeAt(stack.lastIndex); go(Screen.Player(id, null)) }, onLanguages = { go(Screen.Languages) })
                         is Screen.Player -> key(s.id) { PlayerScreen(s.id, s.atMs, onBack = ::back, onLanguages = { go(Screen.Languages) }) }

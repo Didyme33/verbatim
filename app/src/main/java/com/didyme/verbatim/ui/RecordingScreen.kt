@@ -95,6 +95,13 @@ fun RecordingScreen(onBack: () -> Unit, onFinished: (Long) -> Unit, onLanguages:
 
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = list, contentPadding = PaddingValues(vertical = 22.dp), verticalArrangement = Arrangement.spacedBy(22.dp)) {
             if (s.model != null && !s.liveReady) item { Text("Chargement du modèle… l'audio est déjà enregistré.", style = Type.Small) }
+            if (s.model == null) item {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("Aucun modèle de transcription installé pour le ${langName(s.language).lowercase()} : l'audio est enregistré ; une fois la langue installée, vous pourrez le transcrire depuis l'enregistrement (Retranscrire, dans son menu).", style = Type.Small)
+                    Text("Installer la langue avec Réserve →", style = Type.Ui.copy(color = Ink.Accent),
+                        modifier = Modifier.clickable(role = Role.Button, onClick = onLanguages).padding(vertical = 8.dp))
+                }
+            }
             itemsIndexed(s.lines) { i, line ->
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
