@@ -7,3 +7,7 @@
 -keep class com.google.ai.edge.litertlm.** { *; }
 # Couche de prêt de Réserve : fonctions natives et rappel open() appelés par leur nom.
 -keep class com.didyme.reserve.client.ReserveFs { *; }
+
+# LiteRT 2.x : la livraison de modèles par le Play Store (AiPackModelProvider), exclue, n'est jamais appelée.
+-dontwarn com.google.android.play.**
+-dontwarn com.google.android.gms.**

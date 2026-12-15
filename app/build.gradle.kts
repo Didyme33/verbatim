@@ -14,8 +14,8 @@ android {
         applicationId = "com.didyme.verbatim"
         minSdk = 29
         targetSdk = 35
-        versionCode = 15
-        versionName = "0.9.1"
+        versionCode = 16
+        versionName = "0.9.2"
 
         // arm64 pour le Pixel, x86_64 pour l'émulateur.
         // `-Ppixel` : arm64 seul, pour l'APK envoyé au téléphone.
@@ -65,6 +65,13 @@ android {
     }
 }
 
+
+// LiteRT 2.x tire les bibliothèques Google Play (livraison de modèles par le Play Store,
+// AiPackModelProvider) : jamais utilisées ici, et elles ajoutaient des services au manifeste.
+configurations.configureEach {
+    exclude(group = "com.google.android.play")
+    exclude(group = "com.google.android.gms")
+}
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.compose)
@@ -76,7 +83,7 @@ dependencies {
     implementation(libs.androidx.material3)
 
     // LiteRT-LM (Google AI Edge, Apache 2.0) : résumés Gemma sur CPU ou GPU. Sans Play Services ni réseau.
-    implementation("com.google.ai.edge.litertlm:litertlm-android:0.18.0")
+    implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
 
     // sherpa-onnx (k2-fsa), AAR officiel de la release v1.13.8 : onnxruntime + JNI + API Kotlin.
     implementation(files("libs/sherpa-onnx-1.13.8.aar"))

@@ -82,7 +82,8 @@ class ModelStore private constructor(private val ctx: Context) {
     /** Branche la couche de prêt sur la bibliothèque native du moteur (une fois par processus). */
     private fun hookEngine(engine: String) {
         val libs = when (engine) {
-            "litert" -> listOf("litertlm_jni")
+            // Depuis LiteRT-LM 0.20, les poids externes sont lus par libLiteRt.so : on la branche aussi.
+            "litert" -> listOf("LiteRt", "litertlm_jni")
             "llama" -> listOf("llama-jni")
             "bergamot" -> listOf("bergamot-jni")
             else -> listOf("onnxruntime", "sherpa-onnx-jni")

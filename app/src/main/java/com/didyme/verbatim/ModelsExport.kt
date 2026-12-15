@@ -59,7 +59,7 @@ class ModelsExport : ContentProvider() {
 
     /** Vérifie que la couche native se branche sur les moteurs de Verbatim. */
     private fun check(): Bundle = try {
-        val counts = listOf("onnxruntime", "sherpa-onnx-jni", "litertlm_jni").associateWith { lib ->
+        val counts = listOf("onnxruntime", "sherpa-onnx-jni", "LiteRt", "litertlm_jni").associateWith { lib ->
             System.loadLibrary(lib); ReserveFs.hook("lib$lib.so")
         }
         val ok = counts.values.all { it > 0 }
