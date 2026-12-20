@@ -1,11 +1,5 @@
 # Verbatim
 
-**Dictaphone, transcription, traduction et résumé — 100 % hors ligne, sur Android.**
-
-Verbatim enregistre, transcrit en direct, traduit, lit à voix haute et résume, sans jamais envoyer l'audio ni le texte hors du téléphone. Pensé pour un Pixel sous GrapheneOS, **sans aucun service Google** : c'est l'Enregistreur de Google, à sa sauce, et en local.
-
-> Application personnelle, non publiée sur un store.
-
 <p align="center">
   <img src="docs/captures/lecteur.png" width="270" alt="Un enregistrement transcrit par Parakeet, avec sa forme d'onde">
   <img src="docs/captures/traduction.png" width="270" alt="La transcription et sa traduction anglaise par Bergamot, côte à côte">
@@ -13,6 +7,88 @@ Verbatim enregistre, transcrit en direct, traduit, lit à voix haute et résume,
 </p>
 
 <p align="center"><sub>Captures sur émulateur : extraits audio du corpus FLEURS, transcrits, traduits et résumés hors ligne.</sub></p>
+
+[English](#english) · [Français](#français)
+
+## English
+
+**Voice recorder, transcription, translation and summary — 100% offline, on Android.**
+
+Verbatim records, transcribes live, translates, reads aloud and summarizes, without ever sending
+the audio or the text off the phone. Designed for a Pixel running GrapheneOS, **without any
+Google service**: Google's Recorder, done its own way, and locally.
+
+> A personal app, not published on any store.
+
+### Install and get updates
+
+Verbatim comes in two versions; pick one once and for all:
+
+| | **Standalone** | **With Réserve** |
+|---|---|---|
+| For whom | Verbatim on its own | Verbatim alongside Touche or Glyphe |
+| Models | Downloaded by Verbatim | Lent by [Réserve](https://github.com/Didyme33/reserve), shared between the apps |
+| Network permission | Yes, for models only | None |
+| File | `verbatim-autonome-X.Y.Z.apk` | `verbatim-X.Y.Z.apk` |
+
+You switch from one to the other by installing the other APK on top, without losing anything.
+
+1. Install [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest) (`app-arm64-v8a-release.apk` on almost every recent phone). It follows GitHub releases and offers each new version.
+2. On the phone, open one of these links, then tap *Import* and *Install*:
+   - **[Verbatim standalone](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522autonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%257D%2522%257D)**
+   - **[Verbatim with Réserve](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522autonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Atrue%257D%2522%257D)**, then [add Réserve as well](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Didyme33/reserve): it downloads and lends the models.
+
+Without Obtainium: the APK from the [latest release](https://github.com/Didyme33/verbatim/releases/latest), installed by hand (again for every version).
+The APK is built for arm64 processors: almost every Android phone since 2017.
+
+SHA-256 fingerprint of the signing certificate, shown by Obtainium on the app's page:
+`B7:40:FE:EE:D7:AD:22:89:50:0B:9E:36:4A:0F:8E:DF:F1:C4:1A:1C:B6:E6:61:DB:0C:7F:3B:91:9E:ED:E8:B5`.
+Versions older than 20 December 2026 were signed with another key: uninstall such a version before installing the new one.
+
+### What it does
+
+| | |
+|---|---|
+| 🎙️ **Record** | Starts instantly, Opus-compressed audio, real waveform (peaks in dB), markers placed while recording. |
+| ✍️ **Transcribe live** | Text appears while you speak, then a more accurate, punctuated **final pass** once the recording ends. |
+| 🧭 **Detect the language** | The spoken language is recognized on its own, **sentence by sentence**: switch from French to English midway and the transcription follows, and each sentence is translated from its own language. |
+| 📥 **Import** | Audio files shared from another app, language detected or chosen. |
+| 🔁 **Review** | Synchronized playback (the word you hear is underlined), text correction, full-text search across the whole library. |
+| 🌍 **Translate** | Live (split screen original / translation) or afterwards; Original · Translation · Side by side views; optional “maximum accuracy” retranslation. |
+| 🗣️ **Converse** | Face-to-face mode: each person has their own mic and language, and the translation is read aloud. |
+| 📝 **Summarize** | Structured summary of a meeting, a voice note or a conversation, on the phone's **GPU** (or CPU, your choice). |
+| 🌙 **Night notebook** | Light paper-and-ink theme, and its dark counterpart. |
+| 🇬🇧🇫🇷 **English or French** | The interface is in French on a phone set to French, in English otherwise; either can be forced in the settings. |
+
+**11 languages**: French, English, Spanish, German, Italian, Portuguese, Polish, Czech, Ukrainian, Dutch, Russian — for transcription, translation (all pairs) and voice.
+
+### Privacy
+
+- **Nothing leaves the phone.** Audio, transcripts, translations and summaries stay on the device.
+- **Version with Réserve: no network permission.** The models live in
+  [Réserve](https://github.com/Didyme33/reserve), the model app shared by Verbatim, Touche and
+  Glyphe: it downloads them (Hugging Face only, **SHA-256** checksum verified) and lends them. What
+  Verbatim records or transcribes therefore cannot leave the phone, not even by mistake.
+- **Standalone version**: Verbatim downloads its models itself, with the same guarantees (HTTPS to
+  Hugging Face only, every host checked, redirects included; SHA-256 of every file; resume after a
+  dropped connection). The network is used for nothing else: all the network code lives in
+  `app/src/autonome/`, absent from the version with Réserve. If Réserve is installed, the
+  standalone version goes through it for new models.
+- **No Google service, no telemetry**, no SDK that calls the network.
+- Models install on demand, language by language, from the *Languages* screen. Nothing downloads
+  without your consent.
+
+The technical documentation below (engines and models, architecture, build) is in French.
+
+---
+
+## Français
+
+**Dictaphone, transcription, traduction et résumé — 100 % hors ligne, sur Android.**
+
+Verbatim enregistre, transcrit en direct, traduit, lit à voix haute et résume, sans jamais envoyer l'audio ni le texte hors du téléphone. Pensé pour un Pixel sous GrapheneOS, **sans aucun service Google** : c'est l'Enregistreur de Google, à sa sauce, et en local.
+
+> Application personnelle, non publiée sur un store.
 
 ---
 
