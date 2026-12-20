@@ -146,7 +146,7 @@ native/llama/build.sh       # source llama.cpp : $LLAMA_SRC (défaut /data/src/l
 native/bergamot/build.sh    # source : mozilla/translations/inference
 ```
 
-> L'APK release est signé avec la clé de debug (usage personnel).
+> L'APK release est signé avec la clé de publication de Didyme33 (hors du dépôt ; `didyme.signing=<chemin de signing.properties>` dans `~/.gradle/gradle.properties`, sans quoi la release ne se construit pas) — la même que Réserve : c'est ce qui autorise le prêt des modèles (permission `signature`).
 
 ---
 
