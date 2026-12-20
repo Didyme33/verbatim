@@ -1,5 +1,7 @@
 package com.didyme.verbatim.engine
 
+import com.didyme.verbatim.L
+
 /**
  * Choix des modèles d'après les mesures (26/09/2026).
  * Précision (WER, 20 phrases FLEURS, mesurée sur PC — identique sur le téléphone) :
@@ -46,14 +48,14 @@ object ModelChoice {
 
     /** Rôle du modèle d'après les mesures, affiché dans la liste. */
     fun verdict(id: String): String? = when {
-        id.startsWith("kroko") -> "Recommandé : live (texte en continu)"
-        id == "parakeet-v3" -> "Recommandé : transcription finale, et live hors FR/EN/DE/ES (25 langues)"
-        id == "cohere-2b" -> "À l'essai : le plus précis (FR 6,9 %), mais 2,9 Go — vitesse à mesurer"
-        id == "canary-180m" -> "Remplacé par Parakeet (aussi précis en FR, meilleur ailleurs)"
-        id == "qwen3-0.6b" -> "Écarté : lent, et faible en PL/CS"
-        id == "omnilingual-300m" -> "Écarté : 25 % d'erreurs en français"
-        id.startsWith("whisper") -> "Écarté : plus lent et moins précis"
-        id.startsWith("gemma-4") || id.startsWith("qwen3.5") -> "À l'essai : résumés (onglet Résumer), vitesse à mesurer"
+        id.startsWith("kroko") -> L("Recommandé : live (texte en continu)", "Recommended: live (continuous text)")
+        id == "parakeet-v3" -> L("Recommandé : transcription finale, et live hors FR/EN/DE/ES (25 langues)", "Recommended: final transcription, and live outside FR/EN/DE/ES (25 languages)")
+        id == "cohere-2b" -> L("À l'essai : le plus précis (FR 6,9 %), mais 2,9 Go — vitesse à mesurer", "On trial: the most accurate (FR 6.9%), but 2.9 GB — speed to be measured")
+        id == "canary-180m" -> L("Remplacé par Parakeet (aussi précis en FR, meilleur ailleurs)", "Replaced by Parakeet (as accurate in FR, better elsewhere)")
+        id == "qwen3-0.6b" -> L("Écarté : lent, et faible en PL/CS", "Dropped: slow, and weak in PL/CS")
+        id == "omnilingual-300m" -> L("Écarté : 25 % d'erreurs en français", "Dropped: 25% errors in French")
+        id.startsWith("whisper") -> L("Écarté : plus lent et moins précis", "Dropped: slower and less accurate")
+        id.startsWith("gemma-4") || id.startsWith("qwen3.5") -> L("À l'essai : résumés (onglet Résumer), vitesse à mesurer", "On trial: summaries (Summarize tab), speed to be measured")
         else -> null
     }
 

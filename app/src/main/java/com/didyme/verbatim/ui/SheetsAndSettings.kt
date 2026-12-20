@@ -1,5 +1,9 @@
 package com.didyme.verbatim.ui
 
+import com.didyme.verbatim.L
+import com.didyme.verbatim.Lang
+import com.didyme.verbatim.sizeLabel
+import com.didyme.verbatim.engine.modelName
 import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.activity.compose.BackHandler
@@ -35,7 +39,7 @@ import com.didyme.verbatim.recorder.Recorder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-private fun mo(b: Long) = if (b >= 1e9) "%.1f Go".format(b / 1e9).replace('.', ',') else "%d Mo".format((b / 1e6).toLong())
+private fun mo(b: Long) = sizeLabel(b)
 
 // --- Import ---------------------------------------------------------------------------------
 
@@ -49,7 +53,7 @@ fun ImportSheet(uri: Uri, onDismiss: () -> Unit, onConfirm: (lang: String, auto:
     var auto by remember { mutableStateOf(prefs.settings.value.autoLanguage) }
     val name = remember(uri) {
         runCatching { ctx.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } }.getOrNull()
-            ?: uri.lastPathSegment ?: "Fichier"
+            ?: uri.lastPathSegment ?: L("Fichier", "File")
     }
     var duration by remember(uri) { mutableStateOf<Double?>(null) }
     LaunchedEffect(uri) { duration = withContext(Dispatchers.IO) { AudioDecoder.duration(ctx, uri) } }
@@ -59,7 +63,7 @@ fun ImportSheet(uri: Uri, onDismiss: () -> Unit, onConfirm: (lang: String, auto:
 
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Ink.Card, dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 16.dp).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Ink.Border)) }) {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            Text("Transcrire un fichier", style = Type.Title.copy(fontSize = 26.sp))
+            Text(L("Transcrire un fichier", "Transcribe a file"), style = Type.Title.copy(fontSize = 26.sp))
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Ink.Paper).border(1.dp, Ink.Rule, RoundedCornerShape(12.dp)).padding(12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -67,27 +71,29 @@ fun ImportSheet(uri: Uri, onDismiss: () -> Unit, onConfirm: (lang: String, auto:
                 Box(Modifier.size(44.dp).clip(RoundedCornerShape(10.dp)).background(Ink.Highlight), contentAlignment = Alignment.Center) { Icon(Icons.Music, null, Modifier.size(20.dp), tint = Ink.Text) }
                 Column(Modifier.weight(1f)) {
                     Text(name, style = Type.Ui.copy(fontWeight = FontWeight(500)), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(duration?.let { if (it > 0) clock((it * 1000).toLong()) else "durée inconnue" } ?: "…", style = Type.Small.copy(fontSize = 12.sp))
+                    Text(duration?.let { if (it > 0) clock((it * 1000).toLong()) else L("durée inconnue", "unknown length") } ?: "…", style = Type.Small.copy(fontSize = 12.sp))
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Langue parlée", style = Type.Small)
+                Text(L("Langue parlée", "Spoken language"), style = Type.Small)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("Détecter", auto) { auto = true }
+                    Pill(L("Détecter", "Detect"), auto) { auto = true }
                     LANGUAGE_NAMES.forEach { (code, n) -> Pill(n, !auto && code == lang) { lang = code; auto = false } }
                 }
             }
             Text(
                 when {
-                    model == null -> "Aucun modèle installé pour cette langue : seul l'audio sera importé."
-                    estimate != null && estimate >= 60 -> "Transcription avec ${model.name}, environ %d minutes. Le fichier est copié dans Verbatim ; l'original n'est pas modifié.".format(Math.round(estimate / 60))
-                    else -> "Transcription avec ${model.name}, moins d'une minute. Le fichier est copié dans Verbatim ; l'original n'est pas modifié."
+                    model == null -> L("Aucun modèle installé pour cette langue : seul l'audio sera importé.", "No model installed for this language: only the audio will be imported.")
+                    estimate != null && estimate >= 60 -> L("Transcription avec ${model.name}, environ %d minutes. Le fichier est copié dans Verbatim ; l'original n'est pas modifié.",
+                        "Transcription with ${model.name}, about %d minutes. The file is copied into Verbatim; the original is left untouched.").format(Math.round(estimate / 60))
+                    else -> L("Transcription avec ${model.name}, moins d'une minute. Le fichier est copié dans Verbatim ; l'original n'est pas modifié.",
+                        "Transcription with ${model.name}, under a minute. The file is copied into Verbatim; the original is left untouched.")
                 },
                 style = Type.Small.copy(lineHeight = 20.sp),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onDismiss, Modifier.weight(1f).height(52.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Ink.Border)) { Text("Annuler", color = Ink.Text) }
-                Button({ onConfirm(lang, auto && installed.any { it.id == ModelChoice.AUTO }) }, Modifier.weight(2f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink.Accent, contentColor = Ink.OnAccent)) { Text("Transcrire", fontSize = 15.sp) }
+                OutlinedButton(onDismiss, Modifier.weight(1f).height(52.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Ink.Border)) { Text(L("Annuler", "Cancel"), color = Ink.Text) }
+                Button({ onConfirm(lang, auto && installed.any { it.id == ModelChoice.AUTO }) }, Modifier.weight(2f).height(52.dp), colors = ButtonDefaults.buttonColors(containerColor = Ink.Accent, contentColor = Ink.OnAccent)) { Text(L("Transcrire", "Transcribe"), fontSize = 15.sp) }
             }
         }
     }
@@ -104,39 +110,43 @@ fun LanguagesScreen(vm: BenchViewModel, onBack: () -> Unit, onLab: () -> Unit) {
     var voiceSheet by remember { mutableStateOf<String?>(null) }
     voiceSheet?.let { VoiceSheet(it, vm, models) { voiceSheet = null } }
     Column(Modifier.fillMaxSize().background(Ink.Paper).statusBarsPadding().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 32.dp)) {
-        BareIconButton(Icons.Back, "Retour", onBack)
-        Text("Langues", style = Type.Title, modifier = Modifier.padding(top = 8.dp))
-        Text("Transcrire, traduire, lire à voix haute. Chaque élément s'installe à part ; tout reste sur le téléphone.", style = Type.Small.copy(fontSize = 14.sp, lineHeight = 21.sp), modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+        BareIconButton(Icons.Back, L("Retour", "Back"), onBack)
+        Text(L("Langues", "Languages"), style = Type.Title, modifier = Modifier.padding(top = 8.dp))
+        Text(L("Transcrire, traduire, lire à voix haute. Chaque élément s'installe à part ; tout reste sur le téléphone.",
+            "Transcribe, translate, read aloud. Each part installs separately; everything stays on the phone."), style = Type.Small.copy(fontSize = 14.sp, lineHeight = 21.sp), modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
         LANGUAGE_NAMES.forEach { (code, name) ->
             val asr = listOfNotNull(ModelChoice.liveCandidate(code, vm.catalog), ModelChoice.finalCandidate(code, vm.catalog)).distinctBy { it.id }.mapNotNull { ui(it.id) }
             val mt = if (code == "en") null else listOfNotNull(ui("bergamot-$code-en"), ui("bergamot-en-$code"))
             Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(name, style = Type.Body.copy(fontSize = 19.sp), modifier = Modifier.weight(1f))
-                    QUALITY[code]?.let { Text(it, style = Type.Small.copy(fontSize = 12.sp)) }
+                    quality(code)?.let { Text(it, style = Type.Small.copy(fontSize = 12.sp)) }
                 }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Part("Transcription", asr, vm, Modifier.weight(1f))
-                    Part("Traduction", mt, vm, Modifier.weight(1f))
+                    Part(L("Transcription", "Transcription"), asr, vm, Modifier.weight(1f))
+                    Part(L("Traduction", "Translation"), mt, vm, Modifier.weight(1f))
                     VoicePart(code, models, Modifier.weight(1f)) { voiceSheet = code }
                 }
             }
             HorizontalDivider(color = Ink.Rule)
         }
         models.firstOrNull { it.spec.id == com.didyme.verbatim.recorder.SummaryService.MODEL }?.let { m ->
-            Card("Résumé · Gemma 4 E2B", m,
-                "Résume un enregistrement après coup : réunion, note perso ou conversation, dans la langue de votre choix. Sur le GPU du téléphone, environ une minute.", vm)
+            Card(L("Résumé · Gemma 4 E2B", "Summary · Gemma 4 E2B"), m,
+                L("Résume un enregistrement après coup : réunion, note perso ou conversation, dans la langue de votre choix. Sur le GPU du téléphone, environ une minute.",
+                    "Summarizes a recording afterwards: meeting, personal note or conversation, in the language of your choice. About a minute on the phone's GPU."), vm)
         }
         models.firstOrNull { it.spec.id == com.didyme.verbatim.engine.Llm.ID }?.let { gemma ->
-            Card("Précision maximale · TranslateGemma", gemma,
-                "Retraduit un enregistrement après coup, d'une langue à l'autre sans passer par l'anglais. Plusieurs secondes par phrase : jamais en direct.", vm)
+            Card(L("Précision maximale · TranslateGemma", "Maximum accuracy · TranslateGemma"), gemma,
+                L("Retraduit un enregistrement après coup, d'une langue à l'autre sans passer par l'anglais. Plusieurs secondes par phrase : jamais en direct.",
+                    "Retranslates a recording afterwards, directly from one language to another without going through English. Several seconds per sentence: never live."), vm)
         }
         models.firstOrNull { it.spec.id == ModelChoice.MAX_PRECISION }?.let { cohere ->
-            Card("Précision maximale · Cohere", cohere,
-                "Transcription : environ trois fois moins d'erreurs que Parakeet, quatre à cinq fois plus lent. À lancer à la main depuis un enregistrement. Français, anglais, espagnol, allemand, italien, portugais, néerlandais, polonais.", vm)
+            Card(L("Précision maximale · Cohere", "Maximum accuracy · Cohere"), cohere,
+                L("Transcription : environ trois fois moins d'erreurs que Parakeet, quatre à cinq fois plus lent. À lancer à la main depuis un enregistrement. Français, anglais, espagnol, allemand, italien, portugais, néerlandais, polonais.",
+                    "Transcription with about three times fewer errors than Parakeet, but four to five times slower. Started by hand from a recording. French, English, Spanish, German, Italian, Portuguese, Dutch, Polish."), vm)
         }
-        Text("Espace utilisé par les modèles : ${mo(used)}", style = Type.Small.copy(fontSize = 12.sp), modifier = Modifier.padding(top = 18.dp))
-        Text("Tous les modèles (Labo) →", style = Type.Small.copy(color = Ink.Accent), modifier = Modifier.padding(top = 10.dp).clickable(role = Role.Button, onClick = onLab).padding(vertical = 8.dp))
+        Text(L("Espace utilisé par les modèles : ", "Space used by models: ") + mo(used), style = Type.Small.copy(fontSize = 12.sp), modifier = Modifier.padding(top = 18.dp))
+        Text(L("Tous les modèles (Labo) →", "All models (Lab) →"), style = Type.Small.copy(color = Ink.Accent), modifier = Modifier.padding(top = 10.dp).clickable(role = Role.Button, onClick = onLab).padding(vertical = 8.dp))
     }
 }
 
@@ -153,17 +163,17 @@ private fun Part(label: String, uis: List<ModelUi>?, vm: BenchViewModel, modifie
         // Même marge que le lien « installer » (zone de toucher) : les états restent alignés.
         val pad = Modifier.padding(vertical = 6.dp)
         when {
-            uis == null -> Text("langue pivot", style = small, modifier = pad)
+            uis == null -> Text(L("langue pivot", "pivot language"), style = small, modifier = pad)
             uis.isEmpty() -> Text("—", style = small, modifier = pad)
-            todo.isEmpty() -> Text("installée", style = small.copy(color = Ink.Ok), modifier = pad)
+            todo.isEmpty() -> Text(L("installée", "installed"), style = small.copy(color = Ink.Ok), modifier = pad)
             todo.any { it.downloading || it.queued } -> {
                 val pct = 100 * todo.sumOf { it.present } / todo.sumOf { it.spec.sizeBytes }.coerceAtLeast(1)
                 // Un appui arrête (variante autonome : le partiel est effacé).
-                Text((if (todo.any { it.downloading }) "%d %%".format(pct) else "en attente") + " · arrêter", style = small.copy(color = Ink.Busy),
+                Text((if (todo.any { it.downloading }) "%d %%".format(pct) else L("en attente", "waiting")) + L(" · arrêter", " · stop"), style = small.copy(color = Ink.Busy),
                     modifier = Modifier.clickable(role = Role.Button) { todo.forEach { vm.cancelDownload(it.spec) } }.padding(vertical = 6.dp))
             }
             else -> Text(
-                (if (todo.any { it.present > 0 }) "reprendre · " else "installer · ") + mo(todo.sumOf { it.spec.sizeBytes - it.present }),
+                (if (todo.any { it.present > 0 }) L("reprendre · ", "resume · ") else L("installer · ", "install · ")) + mo(todo.sumOf { it.spec.sizeBytes - it.present }),
                 style = small.copy(color = Ink.Accent),
                 modifier = Modifier.clickable(role = Role.Button) { vm.download(todo.map { it.spec }) }.padding(vertical = 6.dp),
             )
@@ -183,15 +193,15 @@ private fun VoicePart(lang: String, models: List<ModelUi>, modifier: Modifier, o
     val ids = voice.voices(lang).map { it.id }.toSet()
     val busy = models.filter { (it.spec.id in ids || it == espeak) && (it.downloading || it.queued) }
     val small = Type.Small.copy(fontSize = 12.sp)
-    Column(modifier.clickable(role = Role.Button, onClickLabel = "Choisir la voix", onClick = onOpen), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-        Text("Voix", style = small)
+    Column(modifier.clickable(role = Role.Button, onClickLabel = L("Choisir la voix", "Choose the voice"), onClick = onOpen), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+        Text(L("Voix", "Voice"), style = small)
         when {
             busy.isNotEmpty() -> {
                 val pct = 100 * busy.sumOf { it.present } / busy.sumOf { it.spec.sizeBytes }.coerceAtLeast(1)
-                Text(if (busy.any { it.downloading }) "%d %%".format(pct) else "en attente", style = small.copy(color = Ink.Busy), modifier = Modifier.padding(vertical = 6.dp))
+                Text(if (busy.any { it.downloading }) "%d %%".format(pct) else L("en attente", "waiting"), style = small.copy(color = Ink.Busy), modifier = Modifier.padding(vertical = 6.dp))
             }
-            chosen != null && espeak?.installed == true -> Text(chosen.name.substringBefore(" · "), style = small.copy(color = Ink.Ok), modifier = Modifier.padding(vertical = 6.dp))
-            else -> Text("choisir · ${voice.voices(lang).size}", style = small.copy(color = Ink.Accent), modifier = Modifier.padding(vertical = 6.dp))
+            chosen != null && espeak?.installed == true -> Text(modelName(chosen.name).substringBefore(" · "), style = small.copy(color = Ink.Ok), modifier = Modifier.padding(vertical = 6.dp))
+            else -> Text(L("choisir · ", "choose · ") + voice.voices(lang).size, style = small.copy(color = Ink.Accent), modifier = Modifier.padding(vertical = 6.dp))
         }
     }
 }
@@ -211,10 +221,11 @@ private fun VoiceSheet(lang: String, vm: BenchViewModel, models: List<ModelUi>, 
     DisposableEffect(Unit) { onDispose { voice.stop() } }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Ink.Card, dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 16.dp).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Ink.Border)) }) {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text("Voix · ${LANGUAGE_NAMES[lang] ?: lang}", style = Type.Title.copy(fontSize = 26.sp))
+            Text(L("Voix · ", "Voices · ") + (LANGUAGE_NAMES[lang] ?: lang), style = Type.Title.copy(fontSize = 26.sp))
             Text(
-                "La voix choisie lit les traductions et parle en mode conversation." +
-                    if (espeak?.installed != true) " Les données de prononciation (${mo(espeak?.spec?.sizeBytes ?: 0)}) s'installent avec la première voix." else "",
+                L("La voix choisie lit les traductions et parle en mode conversation.", "The chosen voice reads translations and speaks in conversation mode.") +
+                    if (espeak?.installed != true) L(" Les données de prononciation (${mo(espeak?.spec?.sizeBytes ?: 0)}) s'installent avec la première voix.",
+                        " The pronunciation data (${mo(espeak?.spec?.sizeBytes ?: 0)}) installs with the first voice.") else "",
                 style = Type.Small.copy(lineHeight = 20.sp), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
             )
             voice.voices(lang).forEach { spec ->
@@ -230,20 +241,20 @@ private fun VoiceSheet(lang: String, vm: BenchViewModel, models: List<ModelUi>, 
                         if (selected) Box(Modifier.size(10.dp).clip(CircleShape).background(Ink.Accent))
                     }
                     Column(Modifier.weight(1f)) {
-                        Text(spec.name, style = Type.Ui)
-                        Text(mo(spec.sizeBytes) + if (spec.id == "piper-$lang") " · par défaut" else "", style = Type.Small.copy(fontSize = 12.sp))
+                        Text(modelName(spec.name), style = Type.Ui)
+                        Text(mo(spec.sizeBytes) + if (spec.id == "piper-$lang") L(" · par défaut", " · default") else "", style = Type.Small.copy(fontSize = 12.sp))
                     }
                     when {
                         m.installed && espeak?.installed == true -> {
                             val playing = previewing == spec.id && speaking != null
-                            Text(if (playing) "Arrêter" else "Écouter", style = Type.Small.copy(color = Ink.Accent),
+                            Text(if (playing) L("Arrêter", "Stop") else L("Écouter", "Listen"), style = Type.Small.copy(color = Ink.Accent),
                                 modifier = Modifier.clickable(role = Role.Button) { if (playing) voice.stop() else { previewing = spec.id; voice.preview(spec) } }.padding(8.dp))
-                            if (!selected) Text(if (com.didyme.verbatim.engine.ModelStore.get(ctx).isLocal(spec)) "Supprimer" else "Dans Réserve", style = Type.Small,
+                            if (!selected) Text(if (com.didyme.verbatim.engine.ModelStore.get(ctx).isLocal(spec)) L("Supprimer", "Delete") else L("Dans Réserve", "In Réserve"), style = Type.Small,
                                 modifier = Modifier.clickable(role = Role.Button) { vm.delete(spec) }.padding(8.dp))
                         }
                         m.downloading || espeak?.downloading == true -> Text("%d %%".format((100 * m.present / spec.sizeBytes.coerceAtLeast(1)).toInt()), style = Type.Small.copy(color = Ink.Busy))
-                        m.queued -> Text("en attente", style = Type.Small)
-                        else -> Text("installer", style = Type.Small.copy(color = Ink.Accent),
+                        m.queued -> Text(L("en attente", "waiting"), style = Type.Small)
+                        else -> Text(L("installer", "install"), style = Type.Small.copy(color = Ink.Accent),
                             modifier = Modifier.clickable(role = Role.Button) {
                                 vm.download(listOfNotNull(espeak?.spec?.takeIf { !espeak.installed }, spec.takeIf { !m.installed }))
                             }.padding(8.dp))
@@ -273,22 +284,23 @@ private fun Card(title: String, m: ModelUi, text: String, vm: BenchViewModel) {
  * Autres : chiffre publié par NVIDIA pour Parakeet v3 (FLEURS, texte normalisé — plus flatteur :
  * NVIDIA donne 5 % en français là où on mesure 10 %).
  */
-private val QUALITY = mapOf(
-    "fr" to "≈ 10 % d'erreurs", "en" to "≈ 10 % d'erreurs", "de" to "≈ 6 % d'erreurs", "pl" to "≈ 9 % d'erreurs", "cs" to "≈ 25 % d'erreurs",
-    "es" to "≈ 3 % (NVIDIA)", "it" to "≈ 3 % (NVIDIA)", "pt" to "≈ 5 % (NVIDIA)", "nl" to "≈ 7 % (NVIDIA)", "uk" to "≈ 7 % (NVIDIA)", "ru" to "≈ 6 % (NVIDIA)",
-)
+private val MEASURED = mapOf("fr" to 10, "en" to 10, "de" to 6, "pl" to 9, "cs" to 25)
+private val NVIDIA = mapOf("es" to 3, "it" to 3, "pt" to 5, "nl" to 7, "uk" to 7, "ru" to 6)
+
+private fun quality(lang: String): String? =
+    MEASURED[lang]?.let { L("≈ $it % d'erreurs", "≈ $it% errors") } ?: NVIDIA[lang]?.let { L("≈ $it % (NVIDIA)", "≈ $it% (NVIDIA)") }
 
 @Composable
 private fun InstallAction(m: ModelUi, vm: BenchViewModel, compact: Boolean = false) {
     when {
-        m.installed -> Text("installé", style = Type.Small.copy(fontSize = 12.sp, color = Ink.Ok))
+        m.installed -> Text(L("installé", "installed"), style = Type.Small.copy(fontSize = 12.sp, color = Ink.Ok))
         m.downloading || m.queued -> Text(
-            (if (m.downloading) "%d %%".format((100 * m.present / m.spec.sizeBytes.coerceAtLeast(1)).toInt()) else "en attente") + " · arrêter",
+            (if (m.downloading) "%d %%".format((100 * m.present / m.spec.sizeBytes.coerceAtLeast(1)).toInt()) else L("en attente", "waiting")) + L(" · arrêter", " · stop"),
             style = Type.Small.copy(fontSize = 12.sp, color = Ink.Busy),
             modifier = Modifier.clickable(role = Role.Button) { vm.cancelDownload(m.spec) }.padding(vertical = if (compact) 6.dp else 8.dp),
         )
         else -> Text(
-            (if (m.present > 0) "reprendre · " else "installer · ") + mo(m.spec.sizeBytes),
+            (if (m.present > 0) L("reprendre · ", "resume · ") else L("installer · ", "install · ")) + mo(m.spec.sizeBytes),
             style = Type.Small.copy(fontSize = 12.sp, color = Ink.Accent),
             modifier = Modifier.clickable(role = Role.Button) { vm.download(m.spec) }.padding(vertical = if (compact) 6.dp else 8.dp),
         )
@@ -306,56 +318,68 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
     val s by prefs.settings.collectAsState()
     val models by vm.models.collectAsState()
     Column(Modifier.fillMaxSize().background(Ink.Paper).statusBarsPadding().verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 32.dp)) {
-        BareIconButton(Icons.Back, "Retour", onBack)
-        Text("Réglages", style = Type.Title, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
-        Section("Apparence")
+        BareIconButton(Icons.Back, L("Retour", "Back"), onBack)
+        Text(L("Réglages", "Settings"), style = Type.Title, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp))
+        Section(L("Apparence", "Appearance"))
         Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf("system" to "Système", "light" to "Clair", "dark" to "Sombre").forEach { (k, label) ->
+            listOf("system" to L("Système", "System"), "light" to L("Clair", "Light"), "dark" to L("Sombre", "Dark")).forEach { (k, label) ->
                 Pill(label, s.theme == k) { prefs.update { it.copy(theme = k) } }
             }
         }
         HorizontalDivider(color = Ink.Rule)
-        Section("Enregistrement")
+        Section(L("Langue de l'interface", "App language"))
+        Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            val choice = Lang.parse(s.uiLang)
+            // « Téléphone » dit ce qu'il donne ici : français ou anglais.
+            listOf(
+                Lang.Choice.AUTO to L("Téléphone", "Phone") + if (Lang.system() == "fr") " · FR" else " · EN",
+                Lang.Choice.FR to "Français", Lang.Choice.EN to "English",
+            ).forEach { (c, label) -> Pill(label, choice == c) { prefs.update { it.copy(uiLang = c.code) } } }
+        }
+        HorizontalDivider(color = Ink.Rule)
+        Section(L("Enregistrement", "Recording"))
         Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text("Langue parlée", style = Type.Ui, modifier = Modifier.weight(1f))
+            Text(L("Langue parlée", "Spoken language"), style = Type.Ui, modifier = Modifier.weight(1f))
             LanguagePicker(s.language, s.autoLanguage) { l -> prefs.update { if (l == null) it.copy(autoLanguage = true) else it.copy(language = l, autoLanguage = false) } }
         }
         HorizontalDivider(color = Ink.Rule)
-        Line("Qualité audio", "Opus 24 kbit/s mono, environ 11 Mo par heure", "Voix")
-        Section("Transcription")
-        Toggle("Transcription finale automatique", "Après chaque enregistrement ou import", s.autoFinal) { v -> prefs.update { it.copy(autoFinal = v) } }
-        Toggle("Seulement en charge", "Garde la batterie pour les longs enregistrements", s.chargingOnly) { v -> prefs.update { it.copy(chargingOnly = v) } }
-        Line("Langues et modèles", null, mo(models.filter { it.installed }.sumOf { it.spec.sizeBytes }), onLanguages)
-        Section("Résumé")
+        Line(L("Qualité audio", "Audio quality"), L("Opus 24 kbit/s mono, environ 11 Mo par heure", "Opus 24 kbit/s mono, about 11 MB per hour"), L("Voix", "Voice"))
+        Section(L("Transcription", "Transcription"))
+        Toggle(L("Transcription finale automatique", "Automatic final transcription"), L("Après chaque enregistrement ou import", "After each recording or import"), s.autoFinal) { v -> prefs.update { it.copy(autoFinal = v) } }
+        Toggle(L("Seulement en charge", "Only while charging"), L("Garde la batterie pour les longs enregistrements", "Saves battery for long recordings"), s.chargingOnly) { v -> prefs.update { it.copy(chargingOnly = v) } }
+        Line(L("Langues et modèles", "Languages and models"), null, mo(models.filter { it.installed }.sumOf { it.spec.sizeBytes }), onLanguages)
+        Section(L("Résumé", "Summary"))
         Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Calcul", style = Type.Ui, modifier = Modifier.weight(1f))
+                Text(L("Calcul", "Processor"), style = Type.Ui, modifier = Modifier.weight(1f))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Pill("GPU", s.summaryGpu) { prefs.update { it.copy(summaryGpu = true) } }
                     Pill("CPU", !s.summaryGpu) { prefs.update { it.copy(summaryGpu = false) } }
                 }
             }
             Text(
-                if (s.summaryGpu) "Le plus rapide. Si un résumé échoue ou que des chiffres semblent altérés, passez en CPU."
-                else "Plus lent, mais le plus sûr pour les chiffres. Prend environ 750 Mo de plus sur le téléphone.",
+                if (s.summaryGpu) L("Le plus rapide. Si un résumé échoue ou que des chiffres semblent altérés, passez en CPU.",
+                    "The fastest. If a summary fails or figures look wrong, switch to CPU.")
+                else L("Plus lent, mais le plus sûr pour les chiffres. Prend environ 750 Mo de plus sur le téléphone.",
+                    "Slower, but the safest for figures. Takes about 750 MB more on the phone."),
                 style = Type.Small.copy(fontSize = 12.sp, lineHeight = 17.sp),
             )
         }
         HorizontalDivider(color = Ink.Rule)
         val kind = runCatching { com.didyme.verbatim.engine.SummaryKind.valueOf(s.summaryKind) }.getOrDefault(com.didyme.verbatim.engine.SummaryKind.MEETING)
-        Line("Format proposé", null, kind.label) {
+        Line(L("Format proposé", "Default format"), null, kind.label) {
             val all = com.didyme.verbatim.engine.SummaryKind.entries
             prefs.update { it.copy(summaryKind = all[(all.indexOf(kind) + 1) % all.size].name) }
         }
         models.firstOrNull { it.spec.id == com.didyme.verbatim.recorder.SummaryService.MODEL }?.let { m ->
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text("Modèle", style = Type.Ui)
-                    Text("Gemma 4 E2B" + (if (m.installed) ", installé · " else " · ") + mo(m.spec.sizeBytes), style = Type.Small.copy(fontSize = 12.sp))
+                    Text(L("Modèle", "Model"), style = Type.Ui)
+                    Text("Gemma 4 E2B" + (if (m.installed) L(", installé · ", ", installed · ") else " · ") + mo(m.spec.sizeBytes), style = Type.Small.copy(fontSize = 12.sp))
                 }
                 if (m.installed) {
                     val local = com.didyme.verbatim.engine.ModelStore.get(ctx).isLocal(m.spec)
-                    Text(if (local) "Supprimer" else "Gérer dans Réserve", style = Type.Small.copy(fontSize = 14.sp),
+                    Text(if (local) L("Supprimer", "Delete") else L("Gérer dans Réserve", "Manage in Réserve"), style = Type.Small.copy(fontSize = 14.sp),
                         modifier = Modifier.clickable(role = Role.Button) {
                             vm.delete(m.spec)
                             if (local) java.io.File(ctx.noBackupFilesDir, "litertlm-cache").deleteRecursively()
@@ -365,16 +389,18 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
             }
             HorizontalDivider(color = Ink.Rule)
         }
-        Section("Modèles et réseau")
+        Section(L("Modèles et réseau", "Models and network"))
         if (!BuildConfig.AUTONOMOUS) {
-            Line("Aucun accès au réseau", "Les modèles sont rangés dans Réserve, qui les télécharge et les prête. Verbatim n'a pas la permission Réseau : rien de ce que vous enregistrez ne peut quitter le téléphone.", null)
+            Line(L("Aucun accès au réseau", "No network access"), L("Les modèles sont rangés dans Réserve, qui les télécharge et les prête. Verbatim n'a pas la permission Réseau : rien de ce que vous enregistrez ne peut quitter le téléphone.",
+                "Models are kept in Réserve, which downloads and lends them. Verbatim has no Network permission: nothing you record can leave the phone."), null)
         } else {
-            Line("Version autonome", "Verbatim télécharge ses modèles elle-même, depuis Hugging Face uniquement, et vérifie chaque fichier. Le réseau ne sert qu'à ça : rien de ce que vous enregistrez ne quitte le téléphone." +
-                if (vm.viaReserve) " Réserve est installée : les nouveaux modèles passent par elle, partagés avec vos autres applis." else "", null)
+            Line(L("Version autonome", "Standalone version"), L("Verbatim télécharge ses modèles elle-même, depuis Hugging Face uniquement, et vérifie chaque fichier. Le réseau ne sert qu'à ça : rien de ce que vous enregistrez ne quitte le téléphone.",
+                "Verbatim downloads its models itself, from Hugging Face only, and checks every file. The network is used for nothing else: nothing you record leaves the phone.") +
+                if (vm.viaReserve) L(" Réserve est installée : les nouveaux modèles passent par elle, partagés avec vos autres applis.", " Réserve is installed: new models go through it, shared with your other apps.") else "", null)
         }
-        if (vm.viaReserve) Line("Ouvrir Réserve", null, null) { vm.openReserve() }
-        Section("Labo")
-        Line("Banc d'essai", "Vitesse, mémoire, chauffe et précision des modèles", "Ouvrir", onLab)
+        if (vm.viaReserve) Line(L("Ouvrir Réserve", "Open Réserve"), null, null) { vm.openReserve() }
+        Section(L("Labo", "Lab"))
+        Line(L("Banc d'essai", "Test bench"), L("Vitesse, mémoire, chauffe et précision des modèles", "Model speed, memory, heat and accuracy"), L("Ouvrir", "Open"), onLab)
         Line("Version", null, BuildConfig.VERSION_NAME)
     }
 }

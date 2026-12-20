@@ -1,5 +1,6 @@
 package com.didyme.verbatim.engine
 
+import com.didyme.verbatim.L
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
@@ -131,7 +132,7 @@ class ModelDownloads private constructor(private val ctx: Context) : DownloadQue
                 // espacés, c'est un échec. Le rappel réseau arrive parfois après l'exception.
                 val tries = (failures[m.id] ?: 0) + 1
                 failures[m.id] = tries
-                if (online && tries >= MAX_TRIES) { fail(m, "Hugging Face ne répond pas. Réessayez plus tard."); continue }
+                if (online && tries >= MAX_TRIES) { fail(m, L("Hugging Face ne répond pas. Réessayez plus tard.", "Hugging Face is not responding. Try again later.")); continue }
                 set(m.id) { it.copy(running = false, waitingNetwork = !online) }
                 synchronized(lock) { lock.wait(RETRY_MS) }
                 if (!online) failures[m.id] = 0 // une vraie coupure ne compte pas comme un échec
@@ -181,9 +182,9 @@ class ModelDownloads private constructor(private val ctx: Context) : DownloadQue
                 val got = ModelStore.sha256(part)
                 if (got != f.sha256) {
                     part.delete()
-                    throw PermanentException("${f.path} : empreinte SHA-256 incorrecte")
+                    throw PermanentException(f.path + L(" : empreinte SHA-256 incorrecte", ": wrong SHA-256 checksum"))
                 }
-                if (!part.renameTo(dst)) throw IOException("Impossible de renommer ${part.name}")
+                if (!part.renameTo(dst)) throw IOException(L("Impossible de renommer ", "Cannot rename ") + part.name)
                 verified += f.path
             }
             before += f.size
@@ -194,7 +195,7 @@ class ModelDownloads private constructor(private val ctx: Context) : DownloadQue
             if (f.path in verified) continue
             if (ModelStore.sha256(File(d, f.path)) != f.sha256) {
                 File(d, f.path).delete()
-                throw PermanentException("${f.path} : empreinte SHA-256 incorrecte")
+                throw PermanentException(f.path + L(" : empreinte SHA-256 incorrecte", ": wrong SHA-256 checksum"))
             }
         }
         File(d, ".ok").writeText(model.files.joinToString("\n") { "${it.sha256}  ${it.path}" })
@@ -208,8 +209,8 @@ class ModelDownloads private constructor(private val ctx: Context) : DownloadQue
         try {
             val code = conn.responseCode
             if (code == HttpURLConnection.HTTP_OK && offset > 0) { part.delete(); offset = 0 } // reprise refusée
-            else if (code in 400..499) throw PermanentException("Hugging Face a refusé le fichier ($code)")
-            else if (code != HttpURLConnection.HTTP_PARTIAL && code != HttpURLConnection.HTTP_OK) throw IOException("Hugging Face a répondu $code")
+            else if (code in 400..499) throw PermanentException(L("Hugging Face a refusé le fichier ($code)", "Hugging Face refused the file ($code)"))
+            else if (code != HttpURLConnection.HTTP_PARTIAL && code != HttpURLConnection.HTTP_OK) throw IOException(L("Hugging Face a répondu $code", "Hugging Face answered $code"))
             conn.inputStream.use { input ->
                 FileOutputStream(part, offset > 0).use { out ->
                     val buf = ByteArray(1 shl 16)

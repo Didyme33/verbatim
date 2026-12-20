@@ -1,10 +1,15 @@
 package com.didyme.verbatim.engine
 
+import com.didyme.verbatim.L
+
 /** Les trois usages prévus (09/10/2026), chacun avec sa structure de résumé. */
-enum class SummaryKind(val label: String, val hint: String) {
-    MEETING("Réunion", "Résumé, points clés, décisions et actions"),
-    NOTE("Note perso", "Un titre, l'essentiel et les choses à faire"),
-    CONVERSATION("Conversation", "Sujets abordés, accords et désaccords, suites"),
+enum class SummaryKind(private val fr: Pair<String, String>, private val en: Pair<String, String>) {
+    MEETING("Réunion" to "Résumé, points clés, décisions et actions", "Meeting" to "Summary, key points, decisions and action items"),
+    NOTE("Note perso" to "Un titre, l'essentiel et les choses à faire", "Personal note" to "A title, the essentials and things to do"),
+    CONVERSATION("Conversation" to "Sujets abordés, accords et désaccords, suites", "Conversation" to "Topics, agreements and disagreements, follow-ups");
+
+    val label: String get() = L(fr.first, en.first)
+    val hint: String get() = L(fr.second, en.second)
 }
 
 /**
@@ -22,7 +27,7 @@ class Summarizer(private val llm: ChatModel) {
     fun summarize(paragraphs: List<String>, kind: SummaryKind, lang: String, onProgress: (Progress) -> Unit): Result {
         val stats = ArrayList<Llm.Stats>()
         var texts = paragraphs.map { it.trim() }.filter { it.isNotEmpty() }
-        require(texts.isNotEmpty()) { "Transcription vide" }
+        require(texts.isNotEmpty()) { L("Transcription vide", "Empty transcript") }
         var notes = false
         var parts = 1
         while (true) {

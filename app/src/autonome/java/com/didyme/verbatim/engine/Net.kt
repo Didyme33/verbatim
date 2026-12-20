@@ -1,5 +1,6 @@
 package com.didyme.verbatim.engine
 
+import com.didyme.verbatim.L
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -21,20 +22,20 @@ object Net {
             if (offset > 0) c.setRequestProperty("Range", "bytes=$offset-")
             when (c.responseCode) {
                 301, 302, 303, 307, 308 -> {
-                    val loc = c.getHeaderField("Location") ?: throw IOException("Redirection sans destination")
+                    val loc = c.getHeaderField("Location") ?: throw IOException(L("Redirection sans destination", "Redirect without a destination"))
                     c.disconnect()
                     url = URL(url, loc)
                 }
                 else -> return c
             }
         }
-        throw IOException("Trop de redirections")
+        throw IOException(L("Trop de redirections", "Too many redirects"))
     }
 
     fun isAllowedHost(host: String) =
         host == "huggingface.co" || host.endsWith(".huggingface.co") || host.endsWith(".hf.co")
 
     private fun check(url: URL) {
-        if (url.protocol != "https" || !isAllowedHost(url.host)) throw IOException("Hôte refusé : ${url.host}")
+        if (url.protocol != "https" || !isAllowedHost(url.host)) throw IOException(L("Hôte refusé : ", "Host refused: ") + url.host)
     }
 }

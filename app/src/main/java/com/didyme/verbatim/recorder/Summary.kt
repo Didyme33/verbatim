@@ -1,5 +1,6 @@
 package com.didyme.verbatim.recorder
 
+import com.didyme.verbatim.L
 import android.content.Context
 import com.didyme.verbatim.data.LibraryDb
 import com.didyme.verbatim.data.Pass
@@ -81,7 +82,7 @@ class SummaryService private constructor(context: Context) {
             val (rec, kind) = gpuMarker.readText().split(' ').let { (it.getOrNull(0)?.toLongOrNull() ?: 0L) to it.getOrNull(1) }
             gpuMarker.delete()
             _job.value = SummaryJob(rec, runCatching { SummaryKind.valueOf(kind ?: "") }.getOrDefault(SummaryKind.MEETING),
-                error = "Le résumé a été interrompu par le pilote graphique, pendant la première préparation du GPU. Relancez-le : c'est réglé.", gpu = true)
+                error = L("Le résumé a été interrompu par le pilote graphique, pendant la première préparation du GPU. Relancez-le : c'est réglé.", "The summary was interrupted by the graphics driver while preparing the GPU for the first time. Start it again: it is fixed now."), gpu = true)
         }
     }
 

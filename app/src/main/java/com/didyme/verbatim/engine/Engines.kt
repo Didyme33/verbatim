@@ -1,5 +1,6 @@
 package com.didyme.verbatim.engine
 
+import com.didyme.verbatim.L
 import com.k2fsa.sherpa.onnx.EndpointConfig
 import com.k2fsa.sherpa.onnx.EndpointRule
 import com.k2fsa.sherpa.onnx.FeatureConfig
@@ -145,7 +146,7 @@ object Engines {
                 mc.omnilingual = OfflineOmnilingualAsrCtcModelConfig(p("model"))
                 mc.tokens = p("tokens")
             }
-            else -> error("Moteur inconnu : ${model.engine}")
+            else -> error(L("Moteur inconnu : ", "Unknown engine: ") + model.engine)
         }
         return OfflineEngine(
             OfflineRecognizer(

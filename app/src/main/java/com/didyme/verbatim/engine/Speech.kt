@@ -1,5 +1,6 @@
 package com.didyme.verbatim.engine
 
+import com.didyme.verbatim.L
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
@@ -42,7 +43,7 @@ class Speech(private val store: ModelStore, private val models: List<ModelSpec>)
     private fun load(v: ModelSpec): OfflineTts {
         if (ttsVoice == v.id) tts?.let { return it }
         unload()
-        val data = File(store.dir(espeak() ?: error("espeak-ng-data non installé")), "espeak-ng-data").absolutePath
+        val data = File(store.dir(espeak() ?: error(L("espeak-ng-data non installé", "espeak-ng-data not installed"))), "espeak-ng-data").absolutePath
         val vits = OfflineTtsVitsModelConfig().apply {
             model = store.path(v, "model")
             tokens = store.path(v, "tokens")
@@ -56,11 +57,11 @@ class Speech(private val store: ModelStore, private val models: List<ModelSpec>)
 
     /** Synthétise [text] avec la voix choisie pour [lang] ; renvoie les échantillons et leur fréquence. */
     fun synthesize(text: String, lang: String, preferred: String? = null, speed: Float = 1f): Pair<FloatArray, Int> =
-        synthesize(text, voice(lang, preferred) ?: error("Aucune voix installée pour $lang"), speed)
+        synthesize(text, voice(lang, preferred) ?: error(L("Aucune voix installée pour $lang", "No voice installed for $lang")), speed)
 
     /** Synthétise [text] avec une voix précise. */
     fun synthesize(text: String, voice: ModelSpec, speed: Float = 1f): Pair<FloatArray, Int> {
-        check(espeak() != null) { "Données de prononciation (espeak-ng) non installées" }
+        check(espeak() != null) { L("Données de prononciation (espeak-ng) non installées", "Pronunciation data (espeak-ng) not installed") }
         val t = load(voice)
         val audio = t.generate(text, 0, speed)
         return audio.samples to audio.sampleRate

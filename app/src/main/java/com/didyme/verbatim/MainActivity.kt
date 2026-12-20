@@ -56,11 +56,11 @@ class MainActivity : ComponentActivity() {
     private val pickLabFile = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let(::openLabFile) }
     private val labMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) vm.startLive() }
     private val recordPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r ->
-        if (r[Manifest.permission.RECORD_AUDIO] == true) startRecording() else Toast.makeText(this, "Le micro est nécessaire pour enregistrer", Toast.LENGTH_LONG).show()
+        if (r[Manifest.permission.RECORD_AUDIO] == true) startRecording() else Toast.makeText(this, L("Le micro est nécessaire pour enregistrer", "The microphone is needed to record"), Toast.LENGTH_LONG).show()
     }
 
     private val conversationMic = registerForActivityResult(ActivityResultContracts.RequestPermission()) { ok ->
-        if (ok) go(Screen.Conversation) else Toast.makeText(this, "Le micro est nécessaire pour la conversation", Toast.LENGTH_LONG).show()
+        if (ok) go(Screen.Conversation) else Toast.makeText(this, L("Le micro est nécessaire pour la conversation", "The microphone is needed for conversation mode"), Toast.LENGTH_LONG).show()
     }
 
     private fun openConversation() {
@@ -142,7 +142,7 @@ class MainActivity : ComponentActivity() {
                 containerColor = Color(0xFF101012),
                 bottomBar = {
                     NavigationBar {
-                        listOf("Modèles", "Banc", "Live", "Fichier", "Traduire", "Résumer").forEachIndexed { i, label ->
+                        listOf(L("Modèles", "Models"), L("Banc", "Bench"), "Live", L("Fichier", "File"), L("Traduire", "Translate"), L("Résumer", "Summarize")).forEachIndexed { i, label ->
                             NavigationBarItem(selected = labTab == i, onClick = { labTab = i }, icon = {}, label = { Text(label) })
                         }
                     }
@@ -183,7 +183,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             runCatching { Processor.get(this@MainActivity).import(uri, lang, auto) }
                 .onSuccess { id -> go(Screen.Player(id, null)) }
-                .onFailure { Toast.makeText(this@MainActivity, "Import impossible : ${it.message}", Toast.LENGTH_LONG).show() }
+                .onFailure { Toast.makeText(this@MainActivity, L("Import impossible : ", "Import failed: ") + it.message, Toast.LENGTH_LONG).show() }
         }
     }
 
@@ -203,7 +203,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun openLabFile(uri: Uri) {
-        val name = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: "fichier"
+        val name = contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null } ?: L("fichier", "file")
         vm.updateFile { it.copy(uri = uri, name = name, output = "", stats = "") }
     }
 
@@ -212,11 +212,11 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun copyReport() {
-        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Rapport Verbatim", vm.report()))
-        Toast.makeText(this, "Rapport copié", Toast.LENGTH_SHORT).show()
+        getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(L("Rapport Verbatim", "Verbatim report"), vm.report()))
+        Toast.makeText(this, L("Rapport copié", "Report copied"), Toast.LENGTH_SHORT).show()
     }
 
     private fun shareReport() {
-        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, vm.report()), "Rapport"))
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, vm.report()), L("Rapport", "Report")))
     }
 }

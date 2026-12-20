@@ -1,5 +1,6 @@
 package com.didyme.verbatim.ui
 
+import com.didyme.verbatim.L
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -24,11 +25,9 @@ import com.didyme.verbatim.recorder.TranslationService
 
 fun langName(code: String?) = code?.let { LANGUAGE_NAMES[it] ?: it } ?: ""
 
-fun sizeLabel(b: Long) = if (b >= 1e9) "%.1f Go".format(b / 1e9).replace('.', ',') else "%d Mo".format((b / 1e6).toLong())
-
 /** Pastille « Français → Anglais » (ou « Français » sans traduction) qui ouvre le choix de la langue d'arrivée. */
 @Composable
-fun TranslatePill(source: String, target: String?, label: String = "Choisir la langue de traduction", onClick: () -> Unit) {
+fun TranslatePill(source: String, target: String?, label: String = L("Choisir la langue de traduction", "Choose the translation language"), onClick: () -> Unit) {
     Row(
         Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(Ink.Card).border(1.dp, Ink.Border, RoundedCornerShape(16.dp))
             .clickable(role = Role.Button, onClickLabel = label, onClick = onClick).padding(horizontal = 12.dp),
@@ -36,7 +35,7 @@ fun TranslatePill(source: String, target: String?, label: String = "Choisir la l
     ) {
         Text(langName(source), style = Type.Ui.copy(fontSize = 13.sp))
         Icon(Icons.Arrow, null, Modifier.size(14.dp), tint = if (target != null) Ink.Text else Ink.Muted)
-        Text(if (target != null) langName(target) else "Traduire", style = Type.Ui.copy(fontSize = 13.sp, color = if (target != null) Ink.Text else Ink.Muted))
+        Text(if (target != null) langName(target) else L("Traduire", "Translate"), style = Type.Ui.copy(fontSize = 13.sp, color = if (target != null) Ink.Text else Ink.Muted))
     }
 }
 
@@ -51,7 +50,7 @@ fun TargetMenu(expanded: Boolean, onDismiss: () -> Unit, source: String, current
     DropdownMenu(expanded, onDismiss, modifier = Modifier.background(Ink.Card)) {
         if (allowNone) {
             DropdownMenuItem(
-                text = { Text("Pas de traduction", style = Type.Ui.copy(fontWeight = if (current == null) FontWeight(600) else FontWeight(400))) },
+                text = { Text(L("Pas de traduction", "No translation"), style = Type.Ui.copy(fontWeight = if (current == null) FontWeight(600) else FontWeight(400))) },
                 onClick = { onDismiss(); onPick(null) },
             )
             HorizontalDivider(color = Ink.Rule)
@@ -63,7 +62,7 @@ fun TargetMenu(expanded: Boolean, onDismiss: () -> Unit, source: String, current
                 text = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(langName(code), style = Type.Ui.copy(fontWeight = if (code == current) FontWeight(600) else FontWeight(400)), modifier = Modifier.weight(1f))
-                        if (missing.isNotEmpty()) Text("installer · " + sizeLabel(missing.sumOf { it.sizeBytes }), style = Type.Small.copy(fontSize = 12.sp, color = Ink.Accent))
+                        if (missing.isNotEmpty()) Text(L("installer · ", "install · ") + com.didyme.verbatim.sizeLabel(missing.sumOf { it.sizeBytes }), style = Type.Small.copy(fontSize = 12.sp, color = Ink.Accent))
                     }
                 },
                 onClick = { onDismiss(); if (missing.isEmpty()) onPick(code) else onInstall() },

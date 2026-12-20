@@ -28,6 +28,8 @@ data class Settings(
     val summaryGpu: Boolean = true,
     /** Résumé : format proposé (SummaryKind.name). */
     val summaryKind: String = "MEETING",
+    /** Langue de l'interface : « auto » (celle du téléphone), « fr » ou « en ». */
+    val uiLang: String = "auto",
 )
 
 /** Réglages de l'application (SharedPreferences), observables. */
@@ -47,6 +49,7 @@ class Prefs private constructor(context: Context) {
         speakAloud = sp.getBoolean("speakAloud", true),
         summaryGpu = sp.getBoolean("summaryGpu", true),
         summaryKind = sp.getString("summaryKind", "MEETING")!!,
+        uiLang = sp.getString("uiLang", "auto")!!,
         voices = sp.getString("voices", "")!!.split(',').mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap(),
     )
 
@@ -55,8 +58,10 @@ class Prefs private constructor(context: Context) {
         sp.edit().putString("language", s.language).putBoolean("autoLanguage", s.autoLanguage).putBoolean("autoFinal", s.autoFinal).putBoolean("chargingOnly", s.chargingOnly).putString("theme", s.theme)
             .putString("translateTo", s.translateTo).putString("conversationLang", s.conversationLang).putBoolean("speakAloud", s.speakAloud)
             .putString("voices", s.voices.entries.joinToString(",") { "${it.key}=${it.value}" })
-            .putBoolean("summaryGpu", s.summaryGpu).putString("summaryKind", s.summaryKind).apply()
+            .putBoolean("summaryGpu", s.summaryGpu).putString("summaryKind", s.summaryKind)
+            .putString("uiLang", s.uiLang).apply()
         _settings.value = s
+        com.didyme.verbatim.Lang.set(com.didyme.verbatim.Lang.parse(s.uiLang))
     }
 
     companion object {

@@ -54,6 +54,7 @@ Les versions antérieures au 20/12/2026 étaient signées avec une autre clé : 
 | 🗣️ **Converser** | Mode face à face : chacun son micro, sa langue, et la traduction lue à voix haute. |
 | 📝 **Résumer** | Résumé structuré d'une réunion, d'une note vocale ou d'une conversation, sur le **GPU** du téléphone (ou le CPU, au choix). |
 | 🌙 **Carnet de nuit** | Thème papier/encre clair, et son pendant sombre. |
+| 🇫🇷🇬🇧 **Français ou anglais** | L'interface est en français sur un téléphone en français, en anglais sinon ; l'un ou l'autre peut être imposé dans les réglages. |
 
 **11 langues** : français, anglais, espagnol, allemand, italien, portugais, polonais, tchèque, ukrainien, néerlandais, russe — en transcription, en traduction (toutes les paires) et en voix.
 

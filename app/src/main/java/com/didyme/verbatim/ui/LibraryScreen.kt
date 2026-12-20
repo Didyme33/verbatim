@@ -1,5 +1,7 @@
 package com.didyme.verbatim.ui
 
+import com.didyme.verbatim.L
+import com.didyme.verbatim.Lang
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -75,8 +77,8 @@ fun LibraryScreen(
         Column(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 24.dp)) {
             Row(Modifier.fillMaxWidth().padding(top = 20.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text("Verbatim", style = Type.Title.copy(fontSize = 34.sp), modifier = Modifier.weight(1f))
-                BareIconButton(Icons.Conversation, "Mode conversation", onConversation)
-                BareIconButton(Icons.Settings, "Réglages", onSettings)
+                BareIconButton(Icons.Conversation, L("Mode conversation", "Conversation mode"), onConversation)
+                BareIconButton(Icons.Settings, L("Réglages", "Settings"), onSettings)
             }
             SearchField(query, { query = it }, Modifier.padding(top = 16.dp))
 
@@ -87,14 +89,14 @@ fun LibraryScreen(
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Box(Modifier.size(8.dp).clip(CircleShape).background(Ink.Accent))
-                    Text("Enregistrement en cours", style = Type.Ui, modifier = Modifier.weight(1f))
+                    Text(L("Enregistrement en cours", "Recording in progress"), style = Type.Ui, modifier = Modifier.weight(1f))
                     Text(clock((rec.elapsedSec * 1000).toLong()), style = Type.Time.copy(fontSize = 13.sp, color = Ink.Text))
                 }
             }
 
             LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 12.dp, bottom = 120.dp)) {
                 if (query.isNotBlank()) {
-                    if (hits.isEmpty()) item { Text("Aucun résultat.", style = Type.Small, modifier = Modifier.padding(top = 20.dp)) }
+                    if (hits.isEmpty()) item { Text(L("Aucun résultat.", "No results."), style = Type.Small, modifier = Modifier.padding(top = 20.dp)) }
                     items(hits, key = { "${it.recordingId}-${it.startMs}" }) { h -> HitRow(h) { onOpen(h.recordingId, h.startMs) } }
                 } else {
                     val list = items
@@ -104,7 +106,7 @@ fun LibraryScreen(
                         val day = dayLabel(it.recording.createdAt)
                         if (day != lastDay) {
                             lastDay = day
-                            item(key = "day-$day") { Text(day.uppercase(Locale.FRANCE), style = Type.Overline, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp)) }
+                            item(key = "day-$day") { Text(day.uppercase(Lang.locale), style = Type.Overline, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp)) }
                         }
                         item(key = it.recording.id) { RecordingRow(it, proc) { onOpen(it.recording.id, null) } }
                     }
@@ -125,9 +127,9 @@ fun LibraryScreen(
             ) {
                 Box(Modifier.size(10.dp).clip(CircleShape).background(Ink.OnAccent))
                 Spacer(Modifier.width(10.dp))
-                Text(if (rec.phase == RecorderState.Phase.IDLE) "Enregistrer" else "Reprendre la vue", style = Type.Ui.copy(color = Ink.OnAccent, fontSize = 16.sp, fontWeight = FontWeight(500)))
+                Text(if (rec.phase == RecorderState.Phase.IDLE) L("Enregistrer", "Record") else L("Reprendre la vue", "Back to recording"), style = Type.Ui.copy(color = Ink.OnAccent, fontSize = 16.sp, fontWeight = FontWeight(500)))
             }
-            RoundIconButton(Icons.Import, "Importer un fichier", onClick = onImport)
+            RoundIconButton(Icons.Import, L("Importer un fichier", "Import a file"), onClick = onImport)
         }
     }
 }
@@ -140,11 +142,11 @@ fun SearchField(value: String, onChange: (String) -> Unit, modifier: Modifier = 
     ) {
         Icon(Icons.Search, null, Modifier.size(18.dp), tint = Ink.Muted)
         Box(Modifier.weight(1f)) {
-            if (value.isEmpty()) Text("Rechercher dans les transcriptions", style = Type.Ui.copy(color = Ink.Muted))
+            if (value.isEmpty()) Text(L("Rechercher dans les transcriptions", "Search transcripts"), style = Type.Ui.copy(color = Ink.Muted))
             BasicTextField(value, onChange, singleLine = true, textStyle = Type.Ui, cursorBrush = SolidColor(Ink.Accent), modifier = Modifier.fillMaxWidth())
         }
         if (value.isNotEmpty()) Box(Modifier.size(32.dp).clip(CircleShape).clickable { onChange("") }, contentAlignment = Alignment.Center) {
-            Icon(Icons.Close, "Effacer", Modifier.size(16.dp), tint = Ink.Muted)
+            Icon(Icons.Close, L("Effacer", "Clear"), Modifier.size(16.dp), tint = Ink.Muted)
         }
     }
 }
@@ -156,16 +158,16 @@ fun LanguagePicker(language: String, auto: Boolean, onPick: (String?) -> Unit) {
     Box {
         Box(
             Modifier.height(56.dp).clip(RoundedCornerShape(28.dp)).background(Ink.Card).border(1.dp, Ink.Border, RoundedCornerShape(28.dp))
-                .clickable(role = Role.Button, onClickLabel = "Choisir la langue parlée") { open = true }.padding(horizontal = 16.dp)
-                .semantics { contentDescription = if (auto) "Langue parlée : détectée" else "Langue parlée : ${LANGUAGE_NAMES[language] ?: language}" },
+                .clickable(role = Role.Button, onClickLabel = L("Choisir la langue parlée", "Choose the spoken language")) { open = true }.padding(horizontal = 16.dp)
+                .semantics { contentDescription = L("Langue parlée : ", "Spoken language: ") + if (auto) L("détectée", "detected") else (LANGUAGE_NAMES[language] ?: language) },
             contentAlignment = Alignment.Center,
         ) { Text(if (auto) "AUTO" else language.uppercase(), style = Type.Ui.copy(fontSize = 14.sp)) }
         DropdownMenu(open, { open = false }, modifier = Modifier.background(Ink.Card)) {
             DropdownMenuItem(
                 text = {
                     Column {
-                        Text("Détecter la langue", style = Type.Ui.copy(fontWeight = if (auto) FontWeight(600) else FontWeight(400)))
-                        Text("Suit les changements de langue", style = Type.Small.copy(fontSize = 12.sp))
+                        Text(L("Détecter la langue", "Detect the language"), style = Type.Ui.copy(fontWeight = if (auto) FontWeight(600) else FontWeight(400)))
+                        Text(L("Suit les changements de langue", "Follows language changes"), style = Type.Small.copy(fontSize = 12.sp))
                     }
                 },
                 onClick = { onPick(null); open = false },
@@ -189,7 +191,7 @@ private fun RecordingRow(item: RecordingItem, proc: ProcessorState, onClick: () 
         item.snippet?.let { Text(it, style = Type.Ui.copy(fontSize = 14.sp, lineHeight = 20.sp, color = Ink.Snippet), maxLines = 2, overflow = TextOverflow.Ellipsis) }
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                SimpleDateFormat("HH:mm", Locale.FRANCE).format(Date(r.createdAt)) + " · " + r.language.uppercase() + if (r.imported) " · importé" else "",
+                SimpleDateFormat("HH:mm", Lang.locale).format(Date(r.createdAt)) + " · " + r.language.uppercase() + if (r.imported) L(" · importé", " · imported") else "",
                 style = Type.Small.copy(fontSize = 12.sp),
             )
             val (label, busy) = stateLabel(r, proc)
@@ -202,13 +204,14 @@ private fun RecordingRow(item: RecordingItem, proc: ProcessorState, onClick: () 
 fun stateLabel(r: Recording, proc: ProcessorState): Pair<String, Boolean> {
     val current = proc.recordingId == r.id
     val pct = "%d %%".format((proc.progress * 100).toInt())
+    val step = Processor.stepName(proc.step).lowercase()
     return when (r.state) {
-        RecordingState.RECORDING -> "enregistrement" to true
-        RecordingState.ENCODING -> (if (current) "${proc.step.lowercase()} $pct" else "en attente") to true
-        RecordingState.TRANSCRIBING -> (if (current && proc.step == "Transcription") "transcription $pct" else if (current) proc.step.lowercase() else "en attente") to true
-        RecordingState.DONE -> (if (r.finalModel != null) "transcrit" else "texte live") to false
-        RecordingState.INTERRUPTED -> "interrompu" to true
-        RecordingState.FAILED -> "échec" to true
+        RecordingState.RECORDING -> L("enregistrement", "recording") to true
+        RecordingState.ENCODING -> (if (current) "$step $pct" else L("en attente", "waiting")) to true
+        RecordingState.TRANSCRIBING -> (if (current && proc.step == Processor.TRANSCRIPTION) "$step $pct" else if (current) step else L("en attente", "waiting")) to true
+        RecordingState.DONE -> (if (r.finalModel != null) L("transcrit", "transcribed") else L("texte live", "live text")) to false
+        RecordingState.INTERRUPTED -> L("interrompu", "interrupted") to true
+        RecordingState.FAILED -> L("échec", "failed") to true
     }
 }
 
@@ -224,10 +227,10 @@ private fun HitRow(h: SearchHit, onClick: () -> Unit) {
 @Composable
 private fun EmptyState(noModel: Boolean, onLanguages: () -> Unit) {
     Column(Modifier.padding(top = 48.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text("Rien pour l'instant.", style = Type.Body)
-        Text("Enregistrez, ou partagez un fichier audio vers Verbatim : le texte apparaît ici et devient cherchable.", style = Type.Small.copy(fontSize = 14.sp, lineHeight = 21.sp))
+        Text(L("Rien pour l'instant.", "Nothing yet."), style = Type.Body)
+        Text(L("Enregistrez, ou partagez un fichier audio vers Verbatim : le texte apparaît ici et devient cherchable.", "Record, or share an audio file to Verbatim: the text appears here and becomes searchable."), style = Type.Small.copy(fontSize = 14.sp, lineHeight = 21.sp))
         if (noModel) Text(
-            "Installer une langue d'abord →", style = Type.Ui.copy(color = Ink.Accent),
+            L("Installer une langue d'abord →", "Install a language first →"), style = Type.Ui.copy(color = Ink.Accent),
             modifier = Modifier.clickable(role = Role.Button, onClick = onLanguages).padding(vertical = 8.dp),
         )
     }
@@ -237,8 +240,8 @@ fun dayLabel(ms: Long): String {
     val c = Calendar.getInstance().apply { timeInMillis = ms }
     val now = Calendar.getInstance()
     fun same(a: Calendar, b: Calendar) = a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
-    if (same(c, now)) return "Aujourd'hui"
+    if (same(c, now)) return L("Aujourd'hui", "Today")
     now.add(Calendar.DAY_OF_YEAR, -1)
-    if (same(c, now)) return "Hier"
-    return SimpleDateFormat("EEEE d MMMM", Locale.FRANCE).format(Date(ms))
+    if (same(c, now)) return L("Hier", "Yesterday")
+    return SimpleDateFormat(L("EEEE d MMMM", "EEEE, MMMM d"), Lang.locale).format(Date(ms))
 }

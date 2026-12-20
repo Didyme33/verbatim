@@ -1,5 +1,6 @@
 package com.didyme.verbatim.recorder
 
+import com.didyme.verbatim.L
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -22,7 +23,7 @@ private const val CHANNEL = "work"
 
 private fun Context.channel() {
     getSystemService(NotificationManager::class.java).createNotificationChannel(
-        NotificationChannel(CHANNEL, "Enregistrement et transcription", NotificationManager.IMPORTANCE_LOW),
+        NotificationChannel(CHANNEL, L("Enregistrement et transcription", "Recording and transcription"), NotificationManager.IMPORTANCE_LOW),
     )
 }
 
@@ -39,7 +40,7 @@ private fun Context.notification(title: String, text: String, progress: Int? = n
         .apply {
             if (stopAction) {
                 val stop = PendingIntent.getService(this@notification, 1, Intent(this@notification, RecordingService::class.java).setAction(RecordingService.ACTION_STOP), PendingIntent.FLAG_IMMUTABLE)
-                addAction(Notification.Action.Builder(null, "Arrêter", stop).build())
+                addAction(Notification.Action.Builder(null, L("Arrêter", "Stop"), stop).build())
             }
         }
         .build()
@@ -59,7 +60,7 @@ class RecordingService : Service() {
         val recorder = Recorder.get(this)
         if (intent?.action == ACTION_STOP) { recorder.stop(); return START_NOT_STICKY }
         channel()
-        startForeground(1, notification("Enregistrement", "Démarrage…", stopAction = true), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
+        startForeground(1, notification(L("Enregistrement", "Recording"), L("Démarrage…", "Starting…"), stopAction = true), ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE)
         if (collecting) return START_NOT_STICKY
         collecting = true
         scope.launch {
@@ -67,7 +68,7 @@ class RecordingService : Service() {
                 if (s.phase == RecorderState.Phase.IDLE) stopSelf()
                 else {
                     val t = s.elapsedSec.toInt()
-                    val status = if (s.phase == RecorderState.Phase.PAUSED) "En pause" else "Enregistrement"
+                    val status = if (s.phase == RecorderState.Phase.PAUSED) L("En pause", "Paused") else L("Enregistrement", "Recording")
                     getSystemService(NotificationManager::class.java).notify(1, notification("$status · %d:%02d".format(t / 60, t % 60), s.lines.lastOrNull()?.text ?: "", stopAction = true))
                 }
             }
@@ -96,7 +97,7 @@ class ProcessingService : Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         channel()
         val type = if (Build.VERSION.SDK_INT >= 35) ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROCESSING else ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC
-        startForeground(2, notification("Transcription", "En attente…"), type)
+        startForeground(2, notification(L("Transcription", "Transcription"), L("En attente…", "Waiting…")), type)
         if (running) return START_NOT_STICKY
         running = true
         val processor = Processor.get(this)
@@ -104,9 +105,9 @@ class ProcessingService : Service() {
             combine(processor.state, Recorder.get(this@ProcessingService).state) { p, r -> p to r }.collect { (p, r) ->
                 if (p.queued == 0) { stopSelf(); return@collect }
                 val text = when {
-                    r.phase != RecorderState.Phase.IDLE -> "En pause pendant l'enregistrement"
-                    p.step.isEmpty() -> "En attente…"
-                    else -> "${p.step} · %d %%".format((p.progress * 100).toInt())
+                    r.phase != RecorderState.Phase.IDLE -> L("En pause pendant l'enregistrement", "Paused while recording")
+                    p.step.isEmpty() -> L("En attente…", "Waiting…")
+                    else -> "${Processor.stepName(p.step)} · %d %%".format((p.progress * 100).toInt())
                 }
                 getSystemService(NotificationManager::class.java).notify(2, notification("Transcription (${p.queued})", text, (p.progress * 100).toInt()))
             }

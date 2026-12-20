@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Textes du manifeste seulement ; ceux de l'interface sont dans le code (Lang.kt). Anglais par défaut. -->
+<resources>
+    <string name="share_label">Transcribe</string>
+    <string name="reserve_permission_label">Borrow models from Réserve</string>
+</resources>

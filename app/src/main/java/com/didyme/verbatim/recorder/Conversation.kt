@@ -1,5 +1,6 @@
 package com.didyme.verbatim.recorder
 
+import com.didyme.verbatim.L
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
@@ -52,8 +53,8 @@ class Conversation(private val context: Context) : Closeable {
 
     /** Ce qui manque pour qu'une phrase dite en [from] arrive à l'autre en [to] (transcription et traduction). */
     fun missing(from: String, to: String): List<String> = buildList {
-        if (ModelChoice.final(from, recorder.installed()) == null) add("transcription ${from.uppercase()}")
-        if (!translation.canTranslate(from, to)) add("traduction ${from.uppercase()}→${to.uppercase()}")
+        if (ModelChoice.final(from, recorder.installed()) == null) add(L("transcription ", "transcription ") + from.uppercase())
+        if (!translation.canTranslate(from, to)) add(L("traduction ", "translation ") + "${from.uppercase()}→${to.uppercase()}")
     }
 
     /** Touché du micro d'un côté : commence à écouter, ou termine la phrase en cours. */
@@ -94,11 +95,11 @@ class Conversation(private val context: Context) : Closeable {
     /** Capte jusqu'à 1 s de silence après la parole, un second appui, ou 30 s. Renvoie la parole (remise à niveau). */
     @SuppressLint("MissingPermission")
     private suspend fun listen(): FloatArray = withContext(Dispatchers.IO) {
-        check(recorder.state.value.phase == RecorderState.Phase.IDLE) { "Un enregistrement est en cours." }
+        check(recorder.state.value.phase == RecorderState.Phase.IDLE) { L("Un enregistrement est en cours.", "A recording is in progress.") }
         val chunk = SAMPLE_RATE / 10
         val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT)
         val rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, maxOf(minBuf, chunk * 4 * 8))
-        check(rec.state == AudioRecord.STATE_INITIALIZED) { "Micro indisponible" }
+        check(rec.state == AudioRecord.STATE_INITIALIZED) { L("Micro indisponible", "Microphone unavailable") }
         val speech = ArrayList<FloatArray>()
         Segmenter(context.assets, maxSpeechSec = 30f, minSilenceSec = 1.0f).use { vad ->
             try {
@@ -128,7 +129,7 @@ class Conversation(private val context: Context) : Closeable {
     }
 
     private suspend fun transcribe(audio: FloatArray, lang: String): String = withContext(asrThread) {
-        val spec = ModelChoice.final(lang, recorder.installed()) ?: error("Aucun modèle de transcription pour $lang")
+        val spec = ModelChoice.final(lang, recorder.installed()) ?: error(L("Aucun modèle de transcription pour $lang", "No transcription model for $lang"))
         val engine = engines.getOrPut("${spec.id}/$lang") { Engines.create(spec, recorder.store, lang, ModelChoice.THREADS) }
         engine.transcribe(audio)
     }

@@ -50,7 +50,27 @@ object Catalog {
     }
 }
 
-val LANGUAGE_NAMES = mapOf(
+val LANGUAGE_NAMES: Map<String, String> get() = if (com.didyme.verbatim.Lang.french) NAMES_FR else NAMES_EN
+
+private val NAMES_FR = mapOf(
     "fr" to "Français", "en" to "Anglais", "es" to "Espagnol", "de" to "Allemand", "it" to "Italien", "pt" to "Portugais",
     "nl" to "Néerlandais", "pl" to "Polonais", "cs" to "Tchèque", "uk" to "Ukrainien", "ru" to "Russe",
+)
+private val NAMES_EN = mapOf(
+    "fr" to "French", "en" to "English", "es" to "Spanish", "de" to "German", "it" to "Italian", "pt" to "Portuguese",
+    "nl" to "Dutch", "pl" to "Polish", "cs" to "Czech", "uk" to "Ukrainian", "ru" to "Russian",
+)
+
+/** Le nom d'un modèle : les voix du catalogue portent leur pays en français (« Amy · États-Unis »). */
+fun modelName(name: String): String {
+    if (com.didyme.verbatim.Lang.french) return name
+    val (voice, place) = name.split(" · ").takeIf { it.size == 2 } ?: return name
+    return "$voice · ${PLACES_EN[place] ?: place}"
+}
+
+private val PLACES_EN = mapOf(
+    "Royaume-Uni" to "United Kingdom", "États-Unis" to "United States", "Mexique" to "Mexico", "Brésil" to "Brazil",
+    "Pologne" to "Poland", "Espagne" to "Spain", "Russie" to "Russia", "Tchéquie" to "Czechia", "Allemagne" to "Germany",
+    "France" to "France", "Pays-Bas" to "Netherlands", "Belgique" to "Belgium", "Italie" to "Italy", "Portugal" to "Portugal",
+    "Ukraine" to "Ukraine",
 )

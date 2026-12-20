@@ -1,5 +1,7 @@
 package com.didyme.verbatim.recorder
 
+import com.didyme.verbatim.L
+import com.didyme.verbatim.Lang
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
@@ -119,7 +121,7 @@ class Recorder private constructor(private val context: Context) {
                 val now = System.currentTimeMillis()
                 id = dao.insert(
                     Recording(
-                        title = SimpleDateFormat("EEEE d MMMM, HH:mm", Locale.FRANCE).format(Date(now)).replaceFirstChar { it.uppercase() },
+                        title = SimpleDateFormat(L("EEEE d MMMM, HH:mm", "EEEE, MMMM d, HH:mm"), Lang.locale).format(Date(now)).replaceFirstChar { it.uppercase() },
                         createdAt = now, language = language, audioFile = "", state = RecordingState.RECORDING, liveModel = model?.id,
                         translateTo = target, autoLanguage = detect,
                     ),
@@ -166,7 +168,7 @@ class Recorder private constructor(private val context: Context) {
         scope.launch {
             // Phrase déjà dans la langue d'arrivée (langue détectée) : elle est sa propre traduction.
             val t = if (src == tgt) text else runCatching { translation.translate(listOf(text), src, tgt).first() }
-                .onFailure { e -> _state.update { it.copy(error = "Traduction indisponible : ${e.message ?: e}") } }.getOrNull() ?: return@launch
+                .onFailure { e -> _state.update { it.copy(error = L("Traduction indisponible : ", "Translation unavailable: ") + (e.message ?: e)) } }.getOrNull() ?: return@launch
             dao.upsert(com.didyme.verbatim.data.TranslationRow(segmentId = segmentId, lang = tgt, engine = TranslationService.ENGINE_MT, text = t))
             _state.update { if (it.translateTo == tgt) it.copy(translations = it.translations + (index to t)) else it }
         }
@@ -200,14 +202,14 @@ class Recorder private constructor(private val context: Context) {
         val fake = if (com.didyme.verbatim.BuildConfig.DEBUG) context.getExternalFilesDir(null)?.let { File(it, "fakemic.f32") }?.takeIf { it.exists() } else null
         val fakeIn = fake?.let { java.io.DataInputStream(it.inputStream().buffered()) }
         val rec = if (fake != null) null else AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, maxOf(minBuf, chunk * 4 * 8))
-        check(rec == null || rec.state == AudioRecord.STATE_INITIALIZED) { "Micro indisponible" }
+        check(rec == null || rec.state == AudioRecord.STATE_INITIALIZED) { L("Micro indisponible", "Microphone unavailable") }
         val audio = Channel<FloatArray>(Channel.UNLIMITED)
         val queued = java.util.concurrent.atomic.AtomicLong(0)
         // Hors de la portée annulée par stop() : le live doit finir l'audio déjà capté.
         val live = scope.launch(infer) {
             val engine: SpeechEngine? = model?.let {
                 runCatching { Engines.create(it, store, language, ModelChoice.THREADS) }
-                    .onFailure { e -> _state.update { s -> s.copy(error = "Live indisponible : $e") } }.getOrNull()
+                    .onFailure { e -> _state.update { s -> s.copy(error = L("Live indisponible : ", "Live text unavailable: ") + e) } }.getOrNull()
             }
             if (engine == null) { for (x in audio) queued.addAndGet(-x.size.toLong()); return@launch }
             _state.update { it.copy(liveReady = true) }

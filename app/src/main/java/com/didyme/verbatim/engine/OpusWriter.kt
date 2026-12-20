@@ -1,5 +1,6 @@
 package com.didyme.verbatim.engine
 
+import com.didyme.verbatim.L
 import android.media.MediaCodec
 import android.media.MediaFormat
 import android.media.MediaMuxer
@@ -70,6 +71,6 @@ object OpusWriter {
             runCatching { muxer.release() }
             codec.release()
         }
-        if (!tmp.renameTo(dst)) error("Impossible d'écrire ${dst.name}")
+        if (!tmp.renameTo(dst)) error(L("Impossible d'écrire ", "Cannot write ") + dst.name)
     }
 }

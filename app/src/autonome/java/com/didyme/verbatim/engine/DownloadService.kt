@@ -1,5 +1,7 @@
 package com.didyme.verbatim.engine
 
+import com.didyme.verbatim.L
+import com.didyme.verbatim.sizeLabel
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -26,9 +28,9 @@ class DownloadService : Service() {
     override fun onCreate() {
         super.onCreate()
         getSystemService(NotificationManager::class.java).createNotificationChannel(
-            NotificationChannel(CHANNEL, "Téléchargement des modèles", NotificationManager.IMPORTANCE_LOW),
+            NotificationChannel(CHANNEL, L("Téléchargement des modèles", "Model downloads"), NotificationManager.IMPORTANCE_LOW),
         )
-        startForeground(ID, build("Préparation…", 0, 0), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+        startForeground(ID, build(L("Préparation…", "Preparing…"), 0, 0), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         downloads.addListener { if (alive) update() }
     }
 
@@ -51,11 +53,11 @@ class DownloadService : Service() {
         val (id, d) = active.entries.firstOrNull { it.value.running }?.toPair() ?: active.entries.first().toPair()
         val m = catalog[id] ?: return
         val text = when {
-            d.waitingNetwork -> "En attente du réseau"
-            d.running -> "${mo(d.done)} sur ${mo(m.sizeBytes)}"
-            else -> "En attente"
+            d.waitingNetwork -> L("En attente du réseau", "Waiting for the network")
+            d.running -> sizeLabel(d.done) + L(" sur ", " of ") + sizeLabel(m.sizeBytes)
+            else -> L("En attente", "Waiting")
         }
-        val title = if (active.size > 1) "${m.name} (+${active.size - 1})" else m.name
+        val title = modelName(m.name) + if (active.size > 1) " (+${active.size - 1})" else ""
         getSystemService(NotificationManager::class.java).notify(ID, build("$title · $text", d.done, m.sizeBytes))
     }
 
@@ -63,7 +65,7 @@ class DownloadService : Service() {
         val open = PendingIntent.getActivity(this, 0, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_notif)
-            .setContentTitle("Verbatim télécharge un modèle")
+            .setContentTitle(L("Verbatim télécharge un modèle", "Verbatim is downloading a model"))
             .setContentText(text)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -72,7 +74,6 @@ class DownloadService : Service() {
             .build()
     }
 
-    private fun mo(b: Long) = if (b >= 1_000_000_000) "%.1f Go".format(java.util.Locale.FRANCE, b / 1e9) else "${b / 1_000_000} Mo"
 
     private companion object {
         const val CHANNEL = "downloads"

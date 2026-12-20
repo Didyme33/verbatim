@@ -1,5 +1,6 @@
 package com.didyme.verbatim.ui
 
+import com.didyme.verbatim.L
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -37,8 +38,9 @@ import com.didyme.verbatim.recorder.SummaryService
 fun summaryPlain(s: SummaryRow) = SummaryText.plain(SummaryText.parse(s.text, s.lang))
 
 fun shareSummary(ctx: Context, title: String, s: SummaryRow) {
-    val body = "$title — résumé\n\n${summaryPlain(s)}"
-    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, "$title — résumé").putExtra(Intent.EXTRA_TEXT, body), "Partager le résumé"))
+    val subject = title + L(" — résumé", " — summary")
+    val body = "$subject\n\n${summaryPlain(s)}"
+    ctx.startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, body), L("Partager le résumé", "Share the summary")))
 }
 
 /**
@@ -62,16 +64,16 @@ fun SummaryPane(r: Recording, summary: SummaryRow?, segsHash: Long, hasText: Boo
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         when {
             mine?.error != null -> {
-                Text("Le résumé a échoué.", style = Type.Body.copy(fontSize = 19.sp))
+                Text(L("Le résumé a échoué.", "The summary failed."), style = Type.Body.copy(fontSize = 19.sp))
                 Text(mine.error, style = Type.Small.copy(fontSize = 12.sp, color = Ink.Busy))
                 Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    LinkButton("Réessayer") { svc.clearError(); start(mine.kind) }
-                    if (mine.gpu) LinkButton("Réessayer sur le CPU") { svc.clearError(); start(mine.kind, gpu = false) }
+                    LinkButton(L("Réessayer", "Try again")) { svc.clearError(); start(mine.kind) }
+                    if (mine.gpu) LinkButton(L("Réessayer sur le CPU", "Try again on the CPU")) { svc.clearError(); start(mine.kind, gpu = false) }
                 }
-                if (mine.gpu) Text("Si le GPU échoue souvent, choisissez CPU dans Réglages › Résumé.", style = Type.Small.copy(fontSize = 12.sp))
+                if (mine.gpu) Text(L("Si le GPU échoue souvent, choisissez CPU dans Réglages › Résumé.", "If the GPU fails often, choose CPU in Settings › Summary."), style = Type.Small.copy(fontSize = 12.sp))
             }
             mine != null -> Progress(mine.text, mine.progress, mine.step, mine.steps, onStop = svc::stop)
-            job != null && summary == null -> Text("Un autre résumé est en cours ; celui-ci pourra être lancé ensuite.", style = Type.Small)
+            job != null && summary == null -> Text(L("Un autre résumé est en cours ; celui-ci pourra être lancé ensuite.", "Another summary is in progress; this one can be started afterwards."), style = Type.Small)
             summary != null && !choosing -> Done(r, summary, stale = summary.sourceHash != segsHash, onRedo = { choosing = true }, onKind = { k -> kind = k; start(k) })
             else -> Start(kind, { kind = it; prefs.update { s -> s.copy(summaryKind = it.name) } }, lang, { lang = it }, hasText, svc.installed(), busy = job != null, onStart = { start() }, onInstall = onLanguages,
                 onCancel = if (summary != null) ({ choosing = false }) else null)
@@ -81,7 +83,7 @@ fun SummaryPane(r: Recording, summary: SummaryRow?, segsHash: Long, hasText: Boo
 
 @Composable
 private fun Start(kind: SummaryKind, onKind: (SummaryKind) -> Unit, lang: String, onLang: (String) -> Unit, hasText: Boolean, installed: Boolean, busy: Boolean, onStart: () -> Unit, onInstall: () -> Unit, onCancel: (() -> Unit)?) {
-    Text("Quel genre d'enregistrement ?", style = Type.Title.copy(fontSize = 22.sp))
+    Text(L("Quel genre d'enregistrement ?", "What kind of recording?"), style = Type.Title.copy(fontSize = 22.sp))
     SummaryKind.entries.forEach { k ->
         val on = k == kind
         Row(
@@ -100,11 +102,11 @@ private fun Start(kind: SummaryKind, onKind: (SummaryKind) -> Unit, lang: String
         }
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-        Text("Langue du résumé", style = Type.Ui, modifier = Modifier.weight(1f))
+        Text(L("Langue du résumé", "Summary language"), style = Type.Ui, modifier = Modifier.weight(1f))
         var open by remember { mutableStateOf(false) }
         Box {
             Row(
-                Modifier.height(44.dp).clickable(role = Role.Button, onClickLabel = "Choisir la langue du résumé") { open = true },
+                Modifier.height(44.dp).clickable(role = Role.Button, onClickLabel = L("Choisir la langue du résumé", "Choose the summary language")) { open = true },
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(langName(lang), style = Type.Small.copy(fontSize = 14.sp))
@@ -120,15 +122,15 @@ private fun Start(kind: SummaryKind, onKind: (SummaryKind) -> Unit, lang: String
     HorizontalDivider(color = Ink.Rule)
     Spacer(Modifier.height(8.dp))
     when {
-        !hasText -> Text("Pas encore de texte à résumer.", style = Type.Small)
+        !hasText -> Text(L("Pas encore de texte à résumer.", "No text to summarize yet."), style = Type.Small)
         !installed -> {
-            BigButton("Installer le modèle de résumé", outlined = true, onClick = onInstall)
-            Text("Gemma 4 E2B, 2,6 Go, à installer une fois dans Langues.", style = Type.Small.copy(fontSize = 12.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+            BigButton(L("Installer le modèle de résumé", "Install the summary model"), outlined = true, onClick = onInstall)
+            Text(L("Gemma 4 E2B, 2,6 Go, à installer une fois dans Langues.", "Gemma 4 E2B, 2.6 GB, installed once in Languages."), style = Type.Small.copy(fontSize = 12.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
         else -> {
-            BigButton("Résumer", enabled = !busy, onClick = onStart)
-            onCancel?.let { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LinkButton("Annuler, garder le résumé actuel", onClick = it) } }
-            Text(if (busy) "Un autre résumé est en cours." else "Gemma 4 E2B sur le téléphone. Rien ne quitte l'appareil.",
+            BigButton(L("Résumer", "Summarize"), enabled = !busy, onClick = onStart)
+            onCancel?.let { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { LinkButton(L("Annuler, garder le résumé actuel", "Cancel, keep the current summary"), onClick = it) } }
+            Text(if (busy) L("Un autre résumé est en cours.", "Another summary is in progress.") else L("Gemma 4 E2B sur le téléphone. Rien ne quitte l'appareil.", "Gemma 4 E2B on the phone. Nothing leaves the device."),
                 style = Type.Small.copy(fontSize = 12.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
         }
     }
@@ -138,14 +140,14 @@ private fun Start(kind: SummaryKind, onKind: (SummaryKind) -> Unit, lang: String
 private fun Progress(text: String, progress: Float, step: Int, steps: Int, onStop: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth()) {
-            Text(if (text.isEmpty()) "Lecture du texte…" else "Écriture du résumé…", style = Type.Ui.copy(fontSize = 13.sp), modifier = Modifier.weight(1f))
-            if (steps > 1) Text("Partie $step sur $steps", style = Type.Time.copy(fontSize = 12.sp))
+            Text(if (text.isEmpty()) L("Lecture du texte…", "Reading the text…") else L("Écriture du résumé…", "Writing the summary…"), style = Type.Ui.copy(fontSize = 13.sp), modifier = Modifier.weight(1f))
+            if (steps > 1) Text(L("Partie $step sur $steps", "Part $step of $steps"), style = Type.Time.copy(fontSize = 12.sp))
         }
         LinearProgressIndicator(progress = { progress }, Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)), color = Ink.Accent, trackColor = Ink.Rule, drawStopIndicator = {})
     }
     if (text.isNotEmpty()) Text(text, style = Type.Body.copy(fontSize = 17.sp, lineHeight = 25.sp))
-    BigButton("Arrêter", outlined = true, onClick = onStop)
-    Text("Vous pouvez quitter cet écran : le résumé continue et s'affichera ici.", style = Type.Small.copy(fontSize = 12.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
+    BigButton(L("Arrêter", "Stop"), outlined = true, onClick = onStop)
+    Text(L("Vous pouvez quitter cet écran : le résumé continue et s'affichera ici.", "You can leave this screen: the summary keeps going and will show up here."), style = Type.Small.copy(fontSize = 12.sp), textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
 }
 
 @Composable
@@ -158,7 +160,7 @@ private fun Done(r: Recording, s: SummaryRow, stale: Boolean, onRedo: () -> Unit
         Box(Modifier.weight(1f)) {
             Row(
                 Modifier.height(32.dp).clip(RoundedCornerShape(16.dp)).background(Ink.Card).border(1.dp, Ink.Border, RoundedCornerShape(16.dp))
-                    .clickable(role = Role.Button, onClickLabel = "Changer le format du résumé") { open = true }.padding(horizontal = 12.dp),
+                    .clickable(role = Role.Button, onClickLabel = L("Changer le format du résumé", "Change the summary format")) { open = true }.padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(kind.label, style = Type.Ui.copy(fontSize = 13.sp))
@@ -172,8 +174,8 @@ private fun Done(r: Recording, s: SummaryRow, stale: Boolean, onRedo: () -> Unit
         }
         Text("Gemma 4 · ${s.engine.uppercase()} · %.0f s".format(s.seconds), style = Type.Time)
     }
-    if (stale) Text("Le texte a changé depuis ce résumé.", style = Type.Small.copy(fontSize = 12.sp, color = Ink.Busy),
-        modifier = Modifier.clickable(role = Role.Button, onClickLabel = "Refaire le résumé", onClick = onRedo).padding(vertical = 4.dp))
+    if (stale) Text(L("Le texte a changé depuis ce résumé.", "The text has changed since this summary."), style = Type.Small.copy(fontSize = 12.sp, color = Ink.Busy),
+        modifier = Modifier.clickable(role = Role.Button, onClickLabel = L("Refaire le résumé", "Redo the summary"), onClick = onRedo).padding(vertical = 4.dp))
     SelectionContainer {
         Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
             sections.forEach { sec ->
@@ -199,13 +201,13 @@ private fun Done(r: Recording, s: SummaryRow, stale: Boolean, onRedo: () -> Unit
         }
     }
     Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-        LinkButton("Refaire le résumé", accent = true, onClick = onRedo)
-        LinkButton("Copier") {
-            (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("Résumé", summaryPlain(s)))
+        LinkButton(L("Refaire le résumé", "Redo the summary"), accent = true, onClick = onRedo)
+        LinkButton(L("Copier", "Copy")) {
+            (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText(L("Résumé", "Summary"), summaryPlain(s)))
         }
-        LinkButton("Partager") { shareSummary(ctx, r.title, s) }
+        LinkButton(L("Partager", "Share")) { shareSummary(ctx, r.title, s) }
     }
-    Text("Résumé automatique, hors ligne. Les personnes ne sont pas identifiées : vérifiez noms, chiffres et dates.", style = Type.Small.copy(fontSize = 12.sp, lineHeight = 17.sp))
+    Text(L("Résumé automatique, hors ligne. Les personnes ne sont pas identifiées : vérifiez noms, chiffres et dates.", "Automatic offline summary. Speakers are not identified: check names, figures and dates."), style = Type.Small.copy(fontSize = 12.sp, lineHeight = 17.sp))
 }
 
 @Composable

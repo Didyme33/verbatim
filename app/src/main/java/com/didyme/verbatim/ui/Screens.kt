@@ -1,5 +1,7 @@
 package com.didyme.verbatim.ui
 
+import com.didyme.verbatim.L
+import com.didyme.verbatim.engine.modelName
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -32,7 +34,7 @@ import com.didyme.verbatim.engine.ModelChoice
 import com.didyme.verbatim.engine.ModelSpec
 
 private val Muted = Color(0xFF9A9AA2)
-private fun mb(b: Long) = if (b >= 1e9) "%.1f Go".format(b / 1e9) else "%.0f Mo".format(b / 1e6)
+private fun mb(b: Long) = com.didyme.verbatim.sizeLabel(b)
 
 @Composable
 private fun Title(text: String, sub: String? = null) {
@@ -55,7 +57,7 @@ private fun <T> ChipRow(options: List<T>, selected: (T) -> Boolean, label: (T) -
 fun ModelsScreen(vm: BenchViewModel, models: List<ModelUi>) {
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp), contentPadding = PaddingValues(vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         item {
-            Title("Modèles", "Téléchargés depuis Hugging Face uniquement, vérifiés par SHA-256. Espace libre : ${mb(vm.freeSpace())}")
+            Title(L("Modèles", "Models"), L("Téléchargés depuis Hugging Face uniquement, vérifiés par SHA-256. Espace libre : ", "Downloaded from Hugging Face only, checked by SHA-256. Free space: ") + mb(vm.freeSpace()))
         }
         items(models.sortedBy { ModelChoice.rank(it.spec.id) }, key = { it.spec.id }) { m -> ModelCard(vm, m) }
     }
@@ -67,14 +69,14 @@ private fun ModelCard(vm: BenchViewModel, m: ModelUi) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(s.name, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                Text(modelName(s.name), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                 Text(mb(s.sizeBytes), color = Muted, fontSize = 13.sp)
             }
             ModelChoice.verdict(s.id)?.let { Text(it, color = MaterialTheme.colorScheme.primary, fontSize = 13.sp) }
             Text(
                 buildString {
                     append(s.languages.joinToString(" ") { it.uppercase() })
-                    append(if (s.forcedLanguage) " · langue forcée" else " · langue détectée")
+                    append(if (s.forcedLanguage) L(" · langue forcée", " · set language") else L(" · langue détectée", " · detected language"))
                     if (s.streaming) append(" · streaming")
                 },
                 color = Muted, fontSize = 13.sp,
@@ -84,20 +86,20 @@ private fun ModelCard(vm: BenchViewModel, m: ModelUi) {
                     LinearProgressIndicator(progress = { (m.present.toFloat() / s.sizeBytes).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 6.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("${mb(m.present)} / ${mb(s.sizeBytes)}", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                        TextButton(onClick = { vm.cancelDownload(s) }) { Text("Annuler") }
+                        TextButton(onClick = { vm.cancelDownload(s) }) { Text(L("Annuler", "Cancel")) }
                     }
                 }
                 m.queued -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("En file d'attente…", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { vm.cancelDownload(s) }) { Text("Annuler") }
+                    Text(L("En file d'attente…", "Queued…"), color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.cancelDownload(s) }) { Text(L("Annuler", "Cancel")) }
                 }
                 m.installed -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("✓ Installé", color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { vm.delete(s) }) { Text(if (com.didyme.verbatim.engine.ModelStore.get(androidx.compose.ui.platform.LocalContext.current).isLocal(s)) "Supprimer" else "Gérer dans Réserve") }
+                    Text(L("✓ Installé", "✓ Installed"), color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.delete(s) }) { Text(if (com.didyme.verbatim.engine.ModelStore.get(androidx.compose.ui.platform.LocalContext.current).isLocal(s)) L("Supprimer", "Delete") else L("Gérer dans Réserve", "Manage in Réserve")) }
                 }
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(if (m.present > 0) "Partiel : ${mb(m.present)}" else "", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Button(onClick = { vm.download(s) }) { Text(if (vm.viaReserve) "Installer avec Réserve" else "Télécharger") }
+                    Text(if (m.present > 0) L("Partiel : ", "Partial: ") + mb(m.present) else "", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                    Button(onClick = { vm.download(s) }) { Text(if (vm.viaReserve) L("Installer avec Réserve", "Install with Réserve") else L("Télécharger", "Download")) }
                 }
             }
             m.error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
@@ -111,12 +113,12 @@ private fun ModelCard(vm: BenchViewModel, m: ModelUi) {
 fun BenchScreen(vm: BenchViewModel, ui: BenchUi, onCopy: () -> Unit, onShare: () -> Unit) {
     val installed = vm.installed()
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Title("Banc d'essai", "Corpus FLEURS embarqué : 20 phrases par langue. Mesure vitesse, latence, mémoire, chauffe et WER.")
+        Title(L("Banc d'essai", "Test bench"), L("Corpus FLEURS embarqué : 20 phrases par langue. Mesure vitesse, latence, mémoire, chauffe et WER.", "Built-in FLEURS corpus: 20 sentences per language. Measures speed, latency, memory, heat and WER."))
         vm.crashed?.let {
-            Text("⚠ Le lancement précédent s'est interrompu pendant $it (plantage ou mémoire). Noté dans le rapport.", color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
+            Text(L("⚠ Le lancement précédent s'est interrompu pendant $it (plantage ou mémoire). Noté dans le rapport.", "⚠ The previous run stopped during $it (crash or memory). Noted in the report."), color = MaterialTheme.colorScheme.error, fontSize = 13.sp)
         }
-        if (installed.isEmpty()) Text("Aucun modèle installé : onglet Modèles.", color = Muted)
-        Text("Modèles", fontWeight = FontWeight.Medium)
+        if (installed.isEmpty()) Text(L("Aucun modèle installé : onglet Modèles.", "No model installed: see the Models tab."), color = Muted)
+        Text(L("Modèles", "Models"), fontWeight = FontWeight.Medium)
         installed.forEach { m ->
             val toggle = { c: Boolean -> vm.updateBench { it.copy(models = if (c) it.models + m.id else it.models - m.id) } }
             Row(Modifier.fillMaxWidth().clickable(enabled = !ui.running) { toggle(m.id !in ui.models) }, verticalAlignment = Alignment.CenterVertically) {
@@ -124,7 +126,7 @@ fun BenchScreen(vm: BenchViewModel, ui: BenchUi, onCopy: () -> Unit, onShare: ()
                 Text(m.name)
             }
         }
-        Text("Langues", fontWeight = FontWeight.Medium)
+        Text(L("Langues", "Languages"), fontWeight = FontWeight.Medium)
         ChipRow(LANGUAGE_NAMES.keys.toList(), { it in ui.langs }, { it.uppercase() }) { l ->
             if (!ui.running) vm.updateBench { it.copy(langs = if (l in it.langs) it.langs - l else it.langs + l) }
         }
@@ -132,20 +134,20 @@ fun BenchScreen(vm: BenchViewModel, ui: BenchUi, onCopy: () -> Unit, onShare: ()
         ChipRow(listOf(1, 2, 4, 6, 8), { it in ui.threads }, { "$it" }) { t ->
             if (!ui.running) vm.updateBench { it.copy(threads = if (t in it.threads) it.threads - t else it.threads + t) }
         }
-        Text("Phrases par langue", fontWeight = FontWeight.Medium)
+        Text(L("Phrases par langue", "Sentences per language"), fontWeight = FontWeight.Medium)
         ChipRow(listOf(5, 10, 20), { it == ui.clips }, { "$it" }) { n -> if (!ui.running) vm.updateBench { it.copy(clips = n) } }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (ui.running) Button(onClick = vm::stopBench) { Text("Arrêter") }
-            else Button(onClick = vm::runBench, enabled = ui.models.isNotEmpty() && ui.langs.isNotEmpty() && ui.threads.isNotEmpty()) { Text("Lancer") }
-            OutlinedButton(onClick = onCopy) { Text("Copier le rapport") }
-            OutlinedButton(onClick = onShare) { Text("Partager") }
+            if (ui.running) Button(onClick = vm::stopBench) { Text(L("Arrêter", "Stop")) }
+            else Button(onClick = vm::runBench, enabled = ui.models.isNotEmpty() && ui.langs.isNotEmpty() && ui.threads.isNotEmpty()) { Text(L("Lancer", "Run")) }
+            OutlinedButton(onClick = onCopy) { Text(L("Copier le rapport", "Copy the report")) }
+            OutlinedButton(onClick = onShare) { Text(L("Partager", "Share")) }
         }
         if (ui.running) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (ui.progress.isNotEmpty()) Text(ui.progress, color = Muted, fontSize = 13.sp)
 
         if (ui.results.isNotEmpty()) {
-            Text("Résultats", fontWeight = FontWeight.Medium)
+            Text(L("Résultats", "Results"), fontWeight = FontWeight.Medium)
             ui.results.asReversed().forEach { r ->
                 OutlinedCard(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(12.dp)) {
@@ -159,7 +161,7 @@ fun BenchScreen(vm: BenchViewModel, ui: BenchUi, onCopy: () -> Unit, onShare: ()
                     }
                 }
             }
-            TextButton(onClick = vm::clearBench, enabled = !ui.running) { Text("Effacer les résultats") }
+            TextButton(onClick = vm::clearBench, enabled = !ui.running) { Text(L("Effacer les résultats", "Clear the results")) }
         }
     }
 }
@@ -170,11 +172,11 @@ fun BenchScreen(vm: BenchViewModel, ui: BenchUi, onCopy: () -> Unit, onShare: ()
 private fun ModelPicker(vm: BenchViewModel, selected: String?, lang: String, threads: Int, enabled: Boolean,
                         onModel: (String) -> Unit, onLang: (String) -> Unit, onThreads: (Int) -> Unit) {
     val installed = vm.installed()
-    if (installed.isEmpty()) { Text("Aucun modèle installé : onglet Modèles.", color = Muted); return }
+    if (installed.isEmpty()) { Text(L("Aucun modèle installé : onglet Modèles.", "No model installed: see the Models tab."), color = Muted); return }
     ChipRow(installed, { it.id == selected }, ModelSpec::name) { if (enabled) onModel(it.id) }
     val model = installed.firstOrNull { it.id == selected }
     ChipRow(model?.languages ?: LANGUAGE_NAMES.keys.toList(), { it == lang }, { LANGUAGE_NAMES[it] ?: it }) { if (enabled) onLang(it) }
-    if (model != null && !model.forcedLanguage) Text("Ce modèle détecte la langue lui-même : le choix sert au suivi seulement.", color = Muted, fontSize = 12.sp)
+    if (model != null && !model.forcedLanguage) Text(L("Ce modèle détecte la langue lui-même : le choix sert au suivi seulement.", "This model detects the language itself: the choice is only for tracking."), color = Muted, fontSize = 12.sp)
     ChipRow(listOf(1, 2, 4, 6, 8), { it == threads }, { "$it thr" }) { if (enabled) onThreads(it) }
 }
 
@@ -184,18 +186,18 @@ fun LiveScreen(vm: BenchViewModel, ui: LiveUi, onStart: () -> Unit) {
     val l = ui.live
     LaunchedEffect(l.lines.size, l.partial) { if (l.lines.isNotEmpty()) list.animateScrollToItem(l.lines.size) }
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Title("Live", "Parler normalement ; le texte arrive à chaque pause.")
+        Title("Live", L("Parler normalement ; le texte arrive à chaque pause.", "Speak normally; the text arrives at each pause."))
         ModelPicker(vm, ui.model, ui.lang, ui.threads, !ui.running && !ui.loading,
             { m -> vm.updateLive { it.copy(model = m) } }, { g -> vm.updateLive { it.copy(lang = g) } }, { t -> vm.updateLive { it.copy(threads = t) } })
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
-                ui.loading -> { CircularProgressIndicator(Modifier.size(24.dp)); Text("Chargement du modèle…") }
-                ui.running -> Button(onClick = vm::stopLive) { Text("■ Arrêter") }
-                else -> Button(onClick = onStart, enabled = ui.model != null) { Text("● Enregistrer") }
+                ui.loading -> { CircularProgressIndicator(Modifier.size(24.dp)); Text(L("Chargement du modèle…", "Loading the model…")) }
+                ui.running -> Button(onClick = vm::stopLive) { Text(L("■ Arrêter", "■ Stop")) }
+                else -> Button(onClick = onStart, enabled = ui.model != null) { Text(L("● Enregistrer", "● Record")) }
             }
             if (ui.running || l.lines.isNotEmpty()) {
                 Text(
-                    "%s  %s  RTF %.2f  file %d".format(
+                    L("%s  %s  RTF %.2f  file %d", "%s  %s  RTF %.2f  queue %d").format(
                         com.didyme.verbatim.BenchViewModel.clock(l.elapsedSec), if (l.speaking) "🟢" else "⚪", l.rtf, l.backlog),
                     fontFamily = FontFamily.Monospace, fontSize = 13.sp, color = Muted,
                 )
@@ -220,16 +222,16 @@ fun LiveScreen(vm: BenchViewModel, ui: LiveUi, onStart: () -> Unit) {
 @Composable
 fun FileScreen(vm: BenchViewModel, ui: FileUi, onPick: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Title("Fichier", "Partager un audio vers Verbatim, ou le choisir ici.")
+        Title(L("Fichier", "File"), L("Partager un audio vers Verbatim, ou le choisir ici.", "Share an audio file to Verbatim, or choose it here."))
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onPick, enabled = !ui.running) { Text("Choisir…") }
-            Text(ui.name.ifEmpty { "Aucun fichier" }, color = Muted, fontSize = 13.sp, maxLines = 2)
+            OutlinedButton(onClick = onPick, enabled = !ui.running) { Text(L("Choisir…", "Choose…")) }
+            Text(ui.name.ifEmpty { L("Aucun fichier", "No file") }, color = Muted, fontSize = 13.sp, maxLines = 2)
         }
         ModelPicker(vm, ui.model, ui.lang, ui.threads, !ui.running,
             { m -> vm.updateFile { it.copy(model = m) } }, { g -> vm.updateFile { it.copy(lang = g) } }, { t -> vm.updateFile { it.copy(threads = t) } })
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (ui.running) Button(onClick = vm::stopFile) { Text("Arrêter") }
-            else Button(onClick = vm::transcribeFile, enabled = ui.uri != null && ui.model != null) { Text("Transcrire") }
+            if (ui.running) Button(onClick = vm::stopFile) { Text(L("Arrêter", "Stop")) }
+            else Button(onClick = vm::transcribeFile, enabled = ui.uri != null && ui.model != null) { Text(L("Transcrire", "Transcribe")) }
             if (ui.progress.isNotEmpty()) Text(ui.progress, color = Muted, fontSize = 13.sp)
         }
         if (ui.stats.isNotEmpty()) Text(ui.stats, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
@@ -243,16 +245,16 @@ fun FileScreen(vm: BenchViewModel, ui: FileUi, onPick: () -> Unit) {
 @Composable
 fun TranslateScreen(vm: BenchViewModel, ui: TranslateUi) {
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Title("Traduction", "Une phrase par ligne. Bergamot passe par l'anglais pour les paires sans anglais ; TranslateGemma traduit en direct, lentement.")
+        Title(L("Traduction", "Translation"), L("Une phrase par ligne. Bergamot passe par l'anglais pour les paires sans anglais ; TranslateGemma traduit en direct, lentement.", "One sentence per line. Bergamot goes through English for pairs without English; TranslateGemma translates directly, slowly."))
         ChipRow(listOf("bergamot", "gemma"), { it == ui.engine }, { if (it == "gemma") "TranslateGemma 4B" else "Bergamot" }) { e -> if (!ui.running) vm.updateTranslate { it.copy(engine = e) } }
-        Text("De", fontWeight = FontWeight.Medium)
+        Text(L("De", "From"), fontWeight = FontWeight.Medium)
         ChipRow(LANGUAGE_NAMES.keys.toList(), { it == ui.src }, { it.uppercase() }) { l -> if (!ui.running) vm.updateTranslate { it.copy(src = l) } }
-        Text("Vers", fontWeight = FontWeight.Medium)
+        Text(L("Vers", "To"), fontWeight = FontWeight.Medium)
         ChipRow(LANGUAGE_NAMES.keys.toList(), { it == ui.tgt }, { it.uppercase() }) { l -> if (!ui.running) vm.updateTranslate { it.copy(tgt = l) } }
         OutlinedTextField(ui.input, { v -> vm.updateTranslate { it.copy(input = v) } }, Modifier.fillMaxWidth().heightIn(min = 140.dp), enabled = !ui.running)
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Button(onClick = vm::runTranslate, enabled = !ui.running && ui.src != ui.tgt) { Text("Traduire") }
-            OutlinedButton(onClick = vm::speakTranslation, enabled = !ui.running && ui.output.isNotEmpty()) { Text("Lire") }
+            Button(onClick = vm::runTranslate, enabled = !ui.running && ui.src != ui.tgt) { Text(L("Traduire", "Translate")) }
+            OutlinedButton(onClick = vm::speakTranslation, enabled = !ui.running && ui.output.isNotEmpty()) { Text(L("Lire", "Read")) }
             if (ui.running) CircularProgressIndicator(Modifier.size(24.dp))
         }
         if (ui.stats.isNotEmpty()) Text(ui.stats, color = Muted, fontSize = 12.sp, fontFamily = FontFamily.Monospace)
@@ -265,33 +267,33 @@ fun TranslateScreen(vm: BenchViewModel, ui: TranslateUi) {
 @Composable
 fun SummaryScreen(vm: BenchViewModel, ui: SummaryUi, models: List<ModelUi>) {
     Column(Modifier.fillMaxSize().padding(16.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Title("Résumé", "Après coup, hors ligne, par un modèle de langue (llama.cpp, ou LiteRT-LM sur CPU ou GPU). Les longs textes sont résumés par parties, puis synthétisés.")
-        Text("Modèle", fontWeight = FontWeight.Medium)
+        Title(L("Résumé", "Summary"), L("Après coup, hors ligne, par un modèle de langue (llama.cpp, ou LiteRT-LM sur CPU ou GPU). Les longs textes sont résumés par parties, puis synthétisés.", "Afterwards, offline, by a language model (llama.cpp, or LiteRT-LM on CPU or GPU). Long texts are summarized in parts, then combined."))
+        Text(L("Modèle", "Model"), fontWeight = FontWeight.Medium)
         val byId = models.associateBy { it.spec.id }
         ChipRow(SUMMARY_MODELS, { it == ui.model }, { id ->
             val m = byId[id]
-            (m?.spec?.name ?: id) + if (m?.installed == true) "" else " · ${mb(m?.spec?.sizeBytes ?: 0)} à installer"
+            (m?.spec?.name ?: id) + if (m?.installed == true) "" else " · " + mb(m?.spec?.sizeBytes ?: 0) + L(" à installer", " to install")
         }) { id -> if (!ui.running) vm.updateSummary { it.copy(model = id) } }
         if (byId[ui.model]?.spec?.engine == "litert") {
             ChipRow(listOf(true, false), { it == ui.gpu }, { if (it) "GPU" else "CPU" }) { g -> if (!ui.running) vm.updateSummary { it.copy(gpu = g) } }
         }
-        Text("Texte", fontWeight = FontWeight.Medium)
+        Text(L("Texte", "Text"), fontWeight = FontWeight.Medium)
         ChipRow(listOf<Long?>(null) + ui.recordings.take(20).map { it.id }, { it == ui.recordingId }, { id ->
-            ui.recordings.firstOrNull { it.id == id }?.let { r -> "${r.title} · %.0f min".format(r.durationMs / 60000.0) } ?: "Texte collé"
+            ui.recordings.firstOrNull { it.id == id }?.let { r -> "${r.title} · %.0f min".format(r.durationMs / 60000.0) } ?: L("Texte collé", "Pasted text")
         }) { id -> if (!ui.running) vm.updateSummary { it.copy(recordingId = id) } }
         if (ui.recordingId == null) {
             OutlinedTextField(ui.input, { v -> vm.updateSummary { it.copy(input = v) } }, Modifier.fillMaxWidth().heightIn(min = 120.dp),
-                enabled = !ui.running, placeholder = { Text("Un paragraphe par ligne") })
+                enabled = !ui.running, placeholder = { Text(L("Un paragraphe par ligne", "One paragraph per line")) })
         }
         Text("Format", fontWeight = FontWeight.Medium)
         ChipRow(SummaryKind.entries, { it == ui.kind }, { it.label }) { k -> if (!ui.running) vm.updateSummary { it.copy(kind = k) } }
-        Text("Langue du résumé", fontWeight = FontWeight.Medium)
-        ChipRow(listOf<String?>(null) + LANGUAGE_NAMES.keys, { it == ui.lang }, { it?.uppercase() ?: "Celle du texte" }) { l -> if (!ui.running) vm.updateSummary { it.copy(lang = l) } }
-        Text("Contexte (jetons)", fontWeight = FontWeight.Medium)
+        Text(L("Langue du résumé", "Summary language"), fontWeight = FontWeight.Medium)
+        ChipRow(listOf<String?>(null) + LANGUAGE_NAMES.keys, { it == ui.lang }, { it?.uppercase() ?: L("Celle du texte", "Same as the text") }) { l -> if (!ui.running) vm.updateSummary { it.copy(lang = l) } }
+        Text(L("Contexte (jetons)", "Context (tokens)"), fontWeight = FontWeight.Medium)
         ChipRow(listOf(4096, 8192, 16384), { it == ui.context }, { "${it / 1024} k" }) { c -> if (!ui.running) vm.updateSummary { it.copy(context = c) } }
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (!ui.running) Button(onClick = vm::runSummary, enabled = ui.recordingId != null || ui.input.isNotBlank()) { Text("Résumer") }
-            else OutlinedButton(onClick = vm::stopSummary) { Text("Arrêter") }
+            if (!ui.running) Button(onClick = vm::runSummary, enabled = ui.recordingId != null || ui.input.isNotBlank()) { Text(L("Résumer", "Summarize")) }
+            else OutlinedButton(onClick = vm::stopSummary) { Text(L("Arrêter", "Stop")) }
             if (ui.running) CircularProgressIndicator(Modifier.size(24.dp))
             if (ui.progress.isNotEmpty()) Text(ui.progress, color = Muted, fontSize = 13.sp)
         }

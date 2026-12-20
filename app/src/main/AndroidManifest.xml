@@ -10,7 +10,7 @@
          au cas où Verbatim serait installée avant Réserve. -->
     <permission
         android:name="com.didyme.reserve.permission.MODELS"
-        android:label="Emprunter les modèles de Réserve"
+        android:label="@string/reserve_permission_label"
         android:protectionLevel="signature" />
     <uses-permission android:name="com.didyme.reserve.permission.MODELS" />
     <queries>
@@ -24,6 +24,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
 
     <application
+        android:name=".VerbatimApp"
         android:allowBackup="false"
         android:icon="@drawable/ic_launcher"
         android:label="Verbatim"
@@ -43,14 +44,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter android:label="Transcrire">
+            <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.SEND" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="audio/*" />
                 <data android:mimeType="video/*" />
                 <data android:mimeType="application/ogg" />
             </intent-filter>
-            <intent-filter android:label="Transcrire">
+            <intent-filter android:label="@string/share_label">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />

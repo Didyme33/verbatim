@@ -1,5 +1,6 @@
 package com.didyme.verbatim.recorder
 
+import com.didyme.verbatim.L
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
@@ -68,12 +69,12 @@ class Processor private constructor(private val context: Context) {
     suspend fun import(uri: Uri, language: String, auto: Boolean = false): Long = withContext(Dispatchers.IO) {
         val name = context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
             if (it.moveToFirst()) it.getString(0) else null
-        } ?: uri.lastPathSegment ?: "Fichier importé"
+        } ?: uri.lastPathSegment ?: L("Fichier importé", "Imported file")
         val ext = name.substringAfterLast('.', "audio").lowercase().take(5)
         val id = dao.insert(Recording(title = name, createdAt = System.currentTimeMillis(), language = language, audioFile = "", imported = true, state = RecordingState.ENCODING, autoLanguage = auto))
         val file = File(recorder.audioDir, "$id.$ext")
         try {
-            (context.contentResolver.openInputStream(uri) ?: error("Fichier illisible")).use { input -> file.outputStream().use { input.copyTo(it) } }
+            (context.contentResolver.openInputStream(uri) ?: error(L("Fichier illisible", "Unreadable file"))).use { input -> file.outputStream().use { input.copyTo(it) } }
             val dur = AudioDecoder.duration(context, Uri.fromFile(file))
             // État ENCODING pour un import = analyse (crêtes et durée exacte) à faire.
             dao.update(dao.get(id)!!.copy(audioFile = file.name, durationMs = (dur * 1000).toLong()))
@@ -102,13 +103,13 @@ class Processor private constructor(private val context: Context) {
             val spool = recorder.spoolFile(id)
             val auto = com.didyme.verbatim.data.Prefs.get(context).settings.value.autoFinal
             if (r.state == RecordingState.ENCODING && !r.imported) {
-                publish(id, "Encodage", 0.0)
-                withContext(Dispatchers.IO) { OpusWriter.encode(spool, File(recorder.audioDir, r.audioFile)) { publish(id, "Encodage", it) } }
+                publish(id, ENCODING, 0.0)
+                withContext(Dispatchers.IO) { OpusWriter.encode(spool, File(recorder.audioDir, r.audioFile)) { publish(id, ENCODING, it) } }
                 r = r.copy(state = if (auto) RecordingState.TRANSCRIBING else RecordingState.DONE)
                 dao.update(r)
             }
             if (r.state == RecordingState.ENCODING && r.imported) {
-                publish(id, "Analyse", 0.0)
+                publish(id, ANALYSIS, 0.0)
                 r = analyse(r)
                 r = r.copy(state = if (auto) RecordingState.TRANSCRIBING else RecordingState.DONE)
                 dao.update(r)
@@ -130,7 +131,7 @@ class Processor private constructor(private val context: Context) {
             val meter = com.didyme.verbatim.engine.PeakMeter { out.write(it) }
             AudioDecoder.stream(context, Uri.fromFile(File(recorder.audioDir, r.audioFile))) { x ->
                 meter.accept(x); samples += x.size
-                publish(r.id, "Analyse", (samples.toDouble() / total).coerceAtMost(1.0))
+                publish(r.id, ANALYSIS, (samples.toDouble() / total).coerceAtMost(1.0))
             }
         }
         r.copy(durationMs = samples * 1000 / SAMPLE_RATE)
@@ -160,7 +161,7 @@ class Processor private constructor(private val context: Context) {
     private suspend fun waitForCharging(id: Long) {
         val prefs = com.didyme.verbatim.data.Prefs.get(context)
         if (!prefs.settings.value.chargingOnly || charging.value) return
-        publish(id, "En attente de la charge", 0.0)
+        publish(id, WAITING_CHARGE, 0.0)
         kotlinx.coroutines.flow.combine(charging, prefs.settings) { c, s -> c || !s.chargingOnly }.first { it }
     }
 
@@ -179,7 +180,7 @@ class Processor private constructor(private val context: Context) {
         dao.clearFrom(id, Pass.FINAL, fromMs)
         val skip = fromMs * SAMPLE_RATE / 1000
         val totalSec = r.durationMs / 1000.0
-        publish(id, "Transcription", fromMs / 1000.0 / totalSec.coerceAtLeast(1.0))
+        publish(id, TRANSCRIPTION, fromMs / 1000.0 / totalSec.coerceAtLeast(1.0))
         // Reprise : on repart de la langue de la dernière phrase déjà transcrite.
         val done = if (detect) dao.segmentsNow(id, Pass.FINAL) else emptyList()
         val tracker = com.didyme.verbatim.engine.LanguageTracker(com.didyme.verbatim.engine.SpokenLanguage.get(context.assets), done.lastOrNull()?.lang ?: r.language)
@@ -199,7 +200,7 @@ class Processor private constructor(private val context: Context) {
                         r = r.copy(finalProgressMs = ((t.endSec + offset) * 1000).toLong())
                         dao.update(r)
                     }
-                    publish(id, "Transcription", (t.endSec + offset) / totalSec.coerceAtLeast(1.0))
+                    publish(id, TRANSCRIPTION, (t.endSec + offset) / totalSec.coerceAtLeast(1.0))
                 }
                 try {
                     var seen = 0L
@@ -227,7 +228,7 @@ class Processor private constructor(private val context: Context) {
         dao.update(r.copy(state = RecordingState.DONE, finalProgressMs = r.durationMs))
         // Texte final ponctué : on le retraduit (la traduction live, elle, suivait Kroko sans ponctuation).
         dao.get(id)?.translateTo?.let { tgt ->
-            publish(id, "Traduction", 1.0)
+            publish(id, TRANSLATION, 1.0)
             runCatching { TranslationService.get(context).fill(id, Pass.FINAL, r.language, tgt) }
         }
     }
@@ -235,5 +236,21 @@ class Processor private constructor(private val context: Context) {
     companion object {
         @Volatile private var instance: Processor? = null
         fun get(context: Context): Processor = instance ?: synchronized(this) { instance ?: Processor(context.applicationContext).also { instance = it } }
+
+        // Étapes publiées dans [ProcessorState.step] : des clés, traduites à l'affichage par [stepName].
+        const val ENCODING = "Encodage"
+        const val ANALYSIS = "Analyse"
+        const val WAITING_CHARGE = "En attente de la charge"
+        const val TRANSCRIPTION = "Transcription"
+        const val TRANSLATION = "Traduction"
+
+        fun stepName(step: String) = when (step) {
+            ENCODING -> L("Encodage", "Encoding")
+            ANALYSIS -> L("Analyse", "Analysis")
+            WAITING_CHARGE -> L("En attente de la charge", "Waiting for the charger")
+            TRANSCRIPTION -> L("Transcription", "Transcription")
+            TRANSLATION -> L("Traduction", "Translation")
+            else -> step
+        }
     }
 }

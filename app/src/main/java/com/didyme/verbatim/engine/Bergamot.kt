@@ -1,5 +1,6 @@
 package com.didyme.verbatim.engine
 
+import com.didyme.verbatim.L
 import java.io.Closeable
 
 /**
@@ -23,7 +24,7 @@ class Bergamot(private val store: ModelStore, private val models: List<ModelSpec
     /** Traduit des phrases ; l'ordre et le nombre sont conservés. */
     fun translate(texts: List<String>, src: String, tgt: String): List<String> {
         if (texts.isEmpty()) return emptyList()
-        val route = route(src, tgt) ?: error("Modèle de traduction manquant pour $src→$tgt")
+        val route = route(src, tgt) ?: error(L("Modèle de traduction manquant pour $src→$tgt", "Translation model missing for $src→$tgt"))
         val arr = texts.toTypedArray()
         return when (route.size) {
             0 -> texts

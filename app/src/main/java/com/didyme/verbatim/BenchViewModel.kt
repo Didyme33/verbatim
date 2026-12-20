@@ -178,7 +178,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
         return ModelUi(
             m, store.isInstalled(m), d?.done ?: if (downloads != null) store.bytesPresent(m) else 0L,
             downloading = d?.running == true, queued = d != null && d.error == null && !d.running,
-            error = d?.error ?: if (d?.waitingNetwork == true) "En attente du réseau" else null,
+            error = d?.error ?: if (d?.waitingNetwork == true) L("En attente du réseau", "Waiting for the network") else null,
         )
     }
     private fun setModel(id: String, f: (ModelUi) -> ModelUi) = _models.update { l -> l.map { if (it.spec.id == id) f(it) else it } }
@@ -209,7 +209,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
         val app = getApplication<Application>()
         if (!viaReserve) { downloads!!.enqueue(ms); return }
         if (!store.reserveAvailable()) {
-            ms.forEach { m -> setModel(m.id) { it.copy(error = "Installez Réserve : c'est elle qui télécharge les modèles.") } }
+            ms.forEach { m -> setModel(m.id) { it.copy(error = L("Installez Réserve : c'est elle qui télécharge les modèles.", "Install Réserve: it is the app that downloads the models.")) } }
             return
         }
         val purpose = when (ms.first().kind) {
@@ -252,7 +252,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
                     _bench.update { it.copy(results = it.results + r) }
                 }
             } finally {
-                _bench.update { it.copy(running = false, progress = if (plan.isEmpty()) "Rien à mesurer : choisir un modèle installé et une langue qu'il couvre." else "") }
+                _bench.update { it.copy(running = false, progress = if (plan.isEmpty()) L("Rien à mesurer : choisir un modèle installé et une langue qu'il couvre.", "Nothing to measure: choose an installed model and a language it covers.") else "") }
             }
         }
     }
@@ -316,15 +316,15 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
         val m = catalog.firstOrNull { it.id == cfg.model } ?: return
         val app = getApplication<Application>()
         fileJob = viewModelScope.launch {
-            _file.update { it.copy(running = true, output = "", stats = "", progress = "Décodage…") }
+            _file.update { it.copy(running = true, output = "", stats = "", progress = L("Décodage…", "Decoding…")) }
             try {
                 val t0 = System.nanoTime()
                 val audio = withContext(Dispatchers.Default) { AudioDecoder.decode(app, uri) }
                 val decodeSec = (System.nanoTime() - t0) / 1e9
                 val dur = audio.size.toDouble() / SAMPLE_RATE
-                _file.update { it.copy(progress = "Découpage (VAD)…") }
+                _file.update { it.copy(progress = L("Découpage (VAD)…", "Splitting (VAD)…")) }
                 val segments = withContext(infer) { Segmenter.split(app.assets, audio) }
-                _file.update { it.copy(progress = "Chargement du modèle…") }
+                _file.update { it.copy(progress = L("Chargement du modèle…", "Loading the model…")) }
                 val t1 = System.nanoTime()
                 withContext(infer) {
                     val engine = Engines.create(m, store, cfg.lang, cfg.threads)
@@ -346,7 +346,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             } catch (e: Exception) {
-                if (e !is kotlinx.coroutines.CancellationException) _file.update { it.copy(stats = "Erreur : $e") }
+                if (e !is kotlinx.coroutines.CancellationException) _file.update { it.copy(stats = L("Erreur : ", "Error: ") + e) }
             } finally {
                 _file.update { it.copy(running = false, progress = "") }
             }
@@ -359,7 +359,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
 
     private fun runGemma(cfg: TranslateUi, lines: List<String>) {
         val spec = allModels.first { it.id == Llm.ID }
-        if (!store.isInstalled(spec)) error("À installer (onglet Modèles) : ${spec.id}, ${"%.1f".format(spec.sizeBytes / 1e9)} Go")
+        if (!store.isInstalled(spec)) error(L("À installer (onglet Modèles) : ", "To install (Models tab): ") + spec.id + ", " + sizeLabel(spec.sizeBytes))
         val t0 = System.nanoTime()
         Llm(store, spec).use { llm ->
             val load = (System.nanoTime() - t0) / 1e9
@@ -367,7 +367,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
             val t1 = System.nanoTime()
             for ((i, line) in lines.withIndex()) {
                 out += llm.translate(line, cfg.src, cfg.tgt)
-                _translate.update { it.copy(output = out.joinToString("\n\n"), stats = "TranslateGemma : phrase ${i + 1}/${lines.size}…") }
+                _translate.update { it.copy(output = out.joinToString("\n\n"), stats = L("TranslateGemma : phrase ", "TranslateGemma: sentence ") + "${i + 1}/${lines.size}…") }
             }
             val sec = (System.nanoTime() - t1) / 1e9
             _translate.update {
@@ -387,7 +387,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
             try {
                 withContext(infer) {
                     Speech(store, allModels).use { sp ->
-                        sp.missing(cfg.tgt).takeIf { it.isNotEmpty() }?.let { m -> error("À installer (onglet Modèles) : ${m.joinToString { it.id }}") }
+                        sp.missing(cfg.tgt).takeIf { it.isNotEmpty() }?.let { m -> error(L("À installer (onglet Modèles) : ", "To install (Models tab): ") + m.joinToString { it.id }) }
                         var synth = 0.0; var audio = 0.0; var first = 0.0
                         for ((i, line) in lines.withIndex()) {
                             val t0 = System.nanoTime()
@@ -395,14 +395,14 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
                             val dt = (System.nanoTime() - t0) / 1e9
                             if (i == 0) first = dt
                             synth += dt; audio += samples.size.toDouble() / rate
-                            _translate.update { it.copy(speechStats = "Phrase ${i + 1}/${lines.size}…") }
+                            _translate.update { it.copy(speechStats = L("Phrase ", "Sentence ") + "${i + 1}/${lines.size}…") }
                             Speech.play(samples, rate)
                         }
                         _translate.update { it.copy(speechStats = "Voix ${cfg.tgt} : 1re phrase prête en %.2f s (chargement compris), synthèse %.1f s pour %.1f s de parole (RTF %.2f)".format(first, synth, audio, synth / audio)) }
                     }
                 }
             } catch (e: Throwable) {
-                if (e !is kotlinx.coroutines.CancellationException) _translate.update { it.copy(speechStats = "Erreur : ${e.message ?: e}") }
+                if (e !is kotlinx.coroutines.CancellationException) _translate.update { it.copy(speechStats = L("Erreur : ", "Error: ") + (e.message ?: e)) }
             } finally {
                 _translate.update { it.copy(running = false) }
             }
@@ -423,7 +423,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
                     if (cfg.engine == "gemma") { runGemma(cfg, lines); return@withContext }
                     Bergamot(store, allModels).use { mt ->
                         val route = mt.route(cfg.src, cfg.tgt)
-                            ?: error("Modèles manquants : installer ${if (cfg.src == "en" || cfg.tgt == "en") "bergamot-${cfg.src}-${cfg.tgt}" else "bergamot-${cfg.src}-en et bergamot-en-${cfg.tgt}"} (onglet Modèles)")
+                            ?: error(L("Modèles manquants (onglet Modèles) : ", "Missing models (Models tab): ") + if (cfg.src == "en" || cfg.tgt == "en") "bergamot-${cfg.src}-${cfg.tgt}" else "bergamot-${cfg.src}-en + bergamot-en-${cfg.tgt}")
                         val t0 = System.nanoTime()
                         mt.translate(listOf(lines.first()), cfg.src, cfg.tgt) // charge les modèles
                         val load = (System.nanoTime() - t0) / 1e6
@@ -438,7 +438,7 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             } catch (e: Throwable) {
-                if (e !is kotlinx.coroutines.CancellationException) _translate.update { it.copy(stats = "Erreur : ${e.message ?: e}") }
+                if (e !is kotlinx.coroutines.CancellationException) _translate.update { it.copy(stats = L("Erreur : ", "Error: ") + (e.message ?: e)) }
             } finally {
                 _translate.update { it.copy(running = false) }
             }
@@ -470,12 +470,12 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
     fun runSummary() {
         val cfg = _summary.value
         summaryJob = viewModelScope.launch {
-            _summary.update { it.copy(running = true, output = "", stats = "", progress = "Chargement du modèle…") }
+            _summary.update { it.copy(running = true, output = "", stats = "", progress = L("Chargement du modèle…", "Loading the model…")) }
             try {
                 withContext(infer) {
                     val job = coroutineContext[Job]
                     val spec = allModels.first { it.id == cfg.model }
-                    if (!store.isInstalled(spec)) error("À installer (onglet Modèles) : ${spec.name}, ${"%.1f".format(spec.sizeBytes / 1e9)} Go")
+                    if (!store.isInstalled(spec)) error(L("À installer (onglet Modèles) : ", "To install (Models tab): ") + spec.name + ", " + sizeLabel(spec.sizeBytes))
                     val rec = cfg.recordingId?.let { dao.get(it) }
                     val paragraphs = if (rec != null) dao.segmentsNow(rec.id, Pass.FINAL).ifEmpty { dao.segmentsNow(rec.id, Pass.LIVE) }.map { it.text }
                         else cfg.input.lines()
@@ -492,9 +492,9 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
                         val t1 = System.nanoTime()
                         val r = Summarizer(llm).summarize(paragraphs, cfg.kind, lang) { p ->
                             job?.ensureActive()
-                            val step = if (p.steps > 1) "Étape ${p.step}/${p.steps} : " else ""
+                            val step = if (p.steps > 1) L("Étape ${p.step}/${p.steps} : ", "Step ${p.step}/${p.steps}: ") else ""
                             _summary.update {
-                                it.copy(output = p.text, progress = if (p.text.isEmpty()) "${step}lecture ${p.promptDone}/${p.promptTotal} jetons" else "${step}écriture…")
+                                it.copy(output = p.text, progress = if (p.text.isEmpty()) step + L("lecture ${p.promptDone}/${p.promptTotal} jetons", "reading ${p.promptDone}/${p.promptTotal} tokens") else step + L("écriture…", "writing…"))
                             }
                         }
                         job?.ensureActive() // arrêté pendant la dernière étape : pas de mesures
@@ -511,8 +511,8 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
                     }
                 }
             } catch (e: Throwable) {
-                if (e !is kotlinx.coroutines.CancellationException) _summary.update { it.copy(stats = "Erreur : ${e.message ?: e}") }
-                else _summary.update { it.copy(stats = "Arrêté") }
+                if (e !is kotlinx.coroutines.CancellationException) _summary.update { it.copy(stats = L("Erreur : ", "Error: ") + (e.message ?: e)) }
+                else _summary.update { it.copy(stats = L("Arrêté", "Stopped")) }
             } finally {
                 summaryLlm = null
                 _summary.update { it.copy(running = false, progress = "") }

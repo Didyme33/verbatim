@@ -1,5 +1,6 @@
 package com.didyme.verbatim.ui
 
+import com.didyme.verbatim.L
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -72,11 +73,11 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
             Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            BareIconButton(Icons.Close, "Fermer la conversation", onBack)
+            BareIconButton(Icons.Close, L("Fermer la conversation", "Close the conversation"), onBack)
             Box {
                 Row(
                     Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(Ink.Card).border(1.dp, Ink.Border, RoundedCornerShape(17.dp))
-                        .clickable(role = Role.Button, onClickLabel = "Changer la langue de l'interlocuteur") { menu = true }.padding(horizontal = 14.dp),
+                        .clickable(role = Role.Button, onClickLabel = L("Changer la langue de l'interlocuteur", "Change the other person's language")) { menu = true }.padding(horizontal = 14.dp),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(langName(mine), style = Type.Ui.copy(fontSize = 13.sp))
@@ -87,7 +88,7 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
             }
             Box(
                 Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Switch) { prefs.update { it.copy(speakAloud = !it.speakAloud) } }
-                    .semantics { contentDescription = if (settings.speakAloud) "Lecture à voix haute activée" else "Lecture à voix haute coupée" },
+                    .semantics { contentDescription = if (settings.speakAloud) L("Lecture à voix haute activée", "Read aloud on") else L("Lecture à voix haute coupée", "Read aloud off") },
                 contentAlignment = Alignment.Center,
             ) { Icon(if (settings.speakAloud) Icons.Speaker else Icons.SpeakerOff, null, Modifier.size(22.dp), tint = if (settings.speakAloud) Ink.Accent else Ink.Muted) }
         }
@@ -112,7 +113,7 @@ private fun Half(
     Column(modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(langName(lang).uppercase(), style = Type.Overline, modifier = Modifier.weight(1f))
-            if (turn != null) BareIconButton(Icons.Speaker, "Réécouter", onReplay)
+            if (turn != null) BareIconButton(Icons.Speaker, L("Réécouter", "Play again"), onReplay)
         }
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             if (turn != null) {
@@ -125,7 +126,7 @@ private fun Half(
                 s.working == 1 - side -> Text(WORDS[lang]?.third ?: "…", style = Type.Small)
             }
             if (missing.isNotEmpty()) Text(
-                "À installer : ${missing.joinToString(", ")} →",
+                L("À installer : ", "To install: ") + missing.joinToString(", ") + " →",
                 style = Type.Small.copy(color = Ink.Accent), modifier = Modifier.clickable(role = Role.Button, onClick = onLanguages).padding(vertical = 6.dp),
             )
             if (side == 0) s.error?.let { Text(it, style = Type.Small.copy(color = Ink.Busy)) }
@@ -141,7 +142,7 @@ private fun Half(
                         .background(if (primary || active) Ink.Accent else Ink.Card)
                         .then(if (primary || active) Modifier else Modifier.border(1.dp, Ink.Border, CircleShape))
                         .clickable(role = Role.Button, enabled = enabled) { onMic() }
-                        .semantics { contentDescription = if (active) "Terminer la phrase" else "$speak (${langName(lang)})" },
+                        .semantics { contentDescription = if (active) L("Terminer la phrase", "End the sentence") else "$speak (${langName(lang)})" },
                     contentAlignment = Alignment.Center,
                 ) {
                     if (active) Box(Modifier.size(22.dp).clip(RoundedCornerShape(4.dp)).background(Ink.OnAccent))

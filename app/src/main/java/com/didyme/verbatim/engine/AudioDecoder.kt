@@ -1,5 +1,6 @@
 package com.didyme.verbatim.engine
 
+import com.didyme.verbatim.L
 import android.content.Context
 import android.content.res.AssetFileDescriptor
 import android.media.AudioFormat
@@ -46,7 +47,7 @@ object AudioDecoder {
             source(extractor)
             val track = (0 until extractor.trackCount).firstOrNull {
                 extractor.getTrackFormat(it).getString(MediaFormat.KEY_MIME)?.startsWith("audio/") == true
-            } ?: throw IOException("Aucune piste audio")
+            } ?: throw IOException(L("Aucune piste audio", "No audio track"))
             extractor.selectTrack(track)
             val format = extractor.getTrackFormat(track)
             val codec = MediaCodec.createDecoderByType(format.getString(MediaFormat.KEY_MIME)!!)

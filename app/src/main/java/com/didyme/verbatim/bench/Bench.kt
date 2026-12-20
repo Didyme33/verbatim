@@ -1,5 +1,6 @@
 package com.didyme.verbatim.bench
 
+import com.didyme.verbatim.L
 import android.content.Context
 import com.didyme.verbatim.engine.AudioDecoder
 import com.didyme.verbatim.engine.Engines
@@ -112,7 +113,7 @@ class Bench(private val context: Context, private val store: ModelStore) {
             while (isActive) { peak = maxOf(peak, probe.rssMb()); delay(200) }
         }
         val result = try {
-            onProgress("Chargement de ${model.name}…")
+            onProgress(L("Chargement de ", "Loading ") + model.name + "…")
             val t0 = System.nanoTime()
             val engine = Engines.create(model, store, lang, threads)
             val loadSec = (System.nanoTime() - t0) / 1e9
