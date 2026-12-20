@@ -377,15 +377,16 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
                     Text(L("Modèle", "Model"), style = Type.Ui)
                     Text("Gemma 4 E2B" + (if (m.installed) L(", installé · ", ", installed · ") else " · ") + mo(m.spec.sizeBytes), style = Type.Small.copy(fontSize = 12.sp))
                 }
-                if (m.installed) {
-                    val local = com.didyme.verbatim.engine.ModelStore.get(ctx).isLocal(m.spec)
+                // Version autonome : Réserve n'est jamais nommée ici ; un modèle qu'elle prête n'a pas d'action.
+                val local = m.installed && com.didyme.verbatim.engine.ModelStore.get(ctx).isLocal(m.spec)
+                if (m.installed && (local || !BuildConfig.AUTONOMOUS)) {
                     Text(if (local) L("Supprimer", "Delete") else L("Gérer dans Réserve", "Manage in Réserve"), style = Type.Small.copy(fontSize = 14.sp),
                         modifier = Modifier.clickable(role = Role.Button) {
                             vm.delete(m.spec)
                             if (local) java.io.File(ctx.noBackupFilesDir, "litertlm-cache").deleteRecursively()
                         }.padding(vertical = 8.dp))
                 }
-                else InstallAction(m, vm, compact = true)
+                else if (!m.installed) InstallAction(m, vm, compact = true)
             }
             HorizontalDivider(color = Ink.Rule)
         }
@@ -394,11 +395,10 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
             Line(L("Aucun accès au réseau", "No network access"), L("Les modèles sont rangés dans Réserve, qui les télécharge et les prête. Verbatim n'a pas la permission Réseau : rien de ce que vous enregistrez ne peut quitter le téléphone.",
                 "Models are kept in Réserve, which downloads and lends them. Verbatim has no Network permission: nothing you record can leave the phone."), null)
         } else {
-            Line(L("Version autonome", "Standalone version"), L("Verbatim télécharge ses modèles elle-même, depuis Hugging Face uniquement, et vérifie chaque fichier. Le réseau ne sert qu'à ça : rien de ce que vous enregistrez ne quitte le téléphone.",
-                "Verbatim downloads its models itself, from Hugging Face only, and checks every file. The network is used for nothing else: nothing you record leaves the phone.") +
-                if (vm.viaReserve) L(" Réserve est installée : les nouveaux modèles passent par elle, partagés avec vos autres applis.", " Réserve is installed: new models go through it, shared with your other apps.") else "", null)
+            Line(L("Téléchargement des modèles", "Model downloads"), L("Verbatim télécharge ses modèles depuis Hugging Face uniquement, et vérifie chaque fichier. Le réseau ne sert qu'à ça : rien de ce que vous enregistrez ne quitte le téléphone.",
+                "Verbatim downloads its models from Hugging Face only, and checks every file. The network is used for nothing else: nothing you record leaves the phone."), null)
         }
-        if (vm.viaReserve) Line(L("Ouvrir Réserve", "Open Réserve"), null, null) { vm.openReserve() }
+        if (!BuildConfig.AUTONOMOUS) Line(L("Ouvrir Réserve", "Open Réserve"), null, null) { vm.openReserve() }
         Section(L("Labo", "Lab"))
         Line(L("Banc d'essai", "Test bench"), L("Vitesse, mémoire, chauffe et précision des modèles", "Model speed, memory, heat and accuracy"), L("Ouvrir", "Open"), onLab)
         Line("Version", null, BuildConfig.VERSION_NAME)
