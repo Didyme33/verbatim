@@ -170,13 +170,24 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
     private var benchJob: Job? = null
     private var liveJob: Job? = null
     private var fileJob: Job? = null
-    private fun modelUi(m: ModelSpec) = ModelUi(m, store.isInstalled(m), 0L)
+    /** Variante autonome seulement : la file de téléchargement de Verbatim. */
+    private val downloads = com.didyme.verbatim.engine.Autonomy.downloads(app)
+
+    private fun modelUi(m: ModelSpec): ModelUi {
+        val d = downloads?.snapshot()?.get(m.id)
+        return ModelUi(
+            m, store.isInstalled(m), d?.done ?: if (downloads != null) store.bytesPresent(m) else 0L,
+            downloading = d?.running == true, queued = d != null && d.error == null && !d.running,
+            error = d?.error ?: if (d?.waitingNetwork == true) "En attente du réseau" else null,
+        )
+    }
     private fun setModel(id: String, f: (ModelUi) -> ModelUi) = _models.update { l -> l.map { if (it.spec.id == id) f(it) else it } }
     fun installed() = _models.value.filter { it.installed && it.spec.isAsr }.map { it.spec }
 
     init {
         // Réserve prévient quand un modèle arrive ou part : on relit l'état de tous.
         store.addListener { _models.value = allModels.map(::modelUi) }
+        downloads?.addListener { _models.value = allModels.map(::modelUi) }
     }
 
     fun freeSpace(): Long = StatFs(getApplication<Application>().filesDir.absolutePath).availableBytes
@@ -185,14 +196,18 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
 
     fun download(m: ModelSpec) = download(listOf(m))
 
+    /** Faut-il passer par Réserve pour installer ? Toujours en variante Réserve ; en autonome, si elle est là. */
+    val viaReserve: Boolean get() = downloads == null || store.reserveAvailable()
+
     /**
-     * Verbatim n'a plus accès au réseau : les modèles s'installent dans Réserve, qui ouvre sa
-     * feuille de demande (rien ne se télécharge sans accord). L'état se met à jour quand Réserve
-     * prévient.
+     * Installe des modèles. Par Réserve quand elle est là, qui ouvre sa feuille de demande (rien ne
+     * se télécharge sans accord) ; l'état se met à jour quand elle prévient. Sinon, en variante
+     * autonome, Verbatim les télécharge elle-même depuis Hugging Face.
      */
     fun download(ms: List<ModelSpec>) {
         if (ms.isEmpty()) return
         val app = getApplication<Application>()
+        if (!viaReserve) { downloads!!.enqueue(ms); return }
         if (!store.reserveAvailable()) {
             ms.forEach { m -> setModel(m.id) { it.copy(error = "Installez Réserve : c'est elle qui télécharge les modèles.") } }
             return
@@ -210,6 +225,9 @@ class BenchViewModel(app: Application) : AndroidViewModel(app) {
     fun delete(m: ModelSpec) {
         if (store.isLocal(m)) { store.delete(m); setModel(m.id) { modelUi(m) } } else openReserve()
     }
+
+    /** Arrête un téléchargement en cours ou en attente (variante autonome). */
+    fun cancelDownload(m: ModelSpec) { downloads?.cancel(m.id); setModel(m.id) { modelUi(m) } }
 
     fun openReserve() {
         val app = getApplication<Application>()

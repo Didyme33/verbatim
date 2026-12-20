@@ -12,11 +12,11 @@ import java.security.MessageDigest
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * Où sont les modèles. Depuis la 0.8, Verbatim ne télécharge plus rien et n'a plus accès au
- * réseau : les modèles sont dans **Réserve**, l'app commune à Verbatim et Touche, qui les prête.
+ * Où sont les modèles. Deux sources, que les moteurs ne distinguent pas :
  *
- * - Un modèle encore rangé chez Verbatim (`filesDir/models/<id>/`, avant son transfert dans
- *   Réserve) est lu comme avant.
+ * - Un modèle rangé chez Verbatim (`filesDir/models/<id>/`) est lu sur place. Il y arrive par
+ *   la variante **autonome**, qui le télécharge elle-même ([Autonomy]) ; ou il date d'avant la
+ *   0.8, en attendant son transfert dans Réserve.
  * - Sinon, il est emprunté à Réserve : ses fichiers sont présentés aux moteurs sous
  *   `/reserve/<id>/…` par la couche native ReserveFs, branchée sur la bibliothèque du moteur.
  *
@@ -48,6 +48,15 @@ class ModelStore private constructor(private val ctx: Context) {
     }
 
     fun addListener(l: () -> Unit) { listeners += l }
+
+    /** Un modèle local vient d'arriver ou de partir (téléchargement de la variante autonome). */
+    fun changed() = listeners.forEach { it() }
+
+    /** Octets déjà présents chez Verbatim, partiels compris : pour afficher la reprise. */
+    fun bytesPresent(model: ModelSpec): Long = model.files.sumOf { f ->
+        val done = File(localDir(model), f.path)
+        if (done.exists()) done.length() else File(localDir(model), f.path + ".part").let { if (it.exists()) it.length() else 0L }
+    }
 
     /** Réserve est-elle installée ? */
     fun reserveAvailable() = Reserve.available(ctx)

@@ -158,7 +158,9 @@ private fun Part(label: String, uis: List<ModelUi>?, vm: BenchViewModel, modifie
             todo.isEmpty() -> Text("installée", style = small.copy(color = Ink.Ok), modifier = pad)
             todo.any { it.downloading || it.queued } -> {
                 val pct = 100 * todo.sumOf { it.present } / todo.sumOf { it.spec.sizeBytes }.coerceAtLeast(1)
-                Text(if (todo.any { it.downloading }) "%d %%".format(pct) else "en attente", style = small.copy(color = Ink.Busy), modifier = pad)
+                // Un appui arrête (variante autonome : le partiel est effacé).
+                Text((if (todo.any { it.downloading }) "%d %%".format(pct) else "en attente") + " · arrêter", style = small.copy(color = Ink.Busy),
+                    modifier = Modifier.clickable(role = Role.Button) { todo.forEach { vm.cancelDownload(it.spec) } }.padding(vertical = 6.dp))
             }
             else -> Text(
                 (if (todo.any { it.present > 0 }) "reprendre · " else "installer · ") + mo(todo.sumOf { it.spec.sizeBytes - it.present }),
@@ -280,8 +282,11 @@ private val QUALITY = mapOf(
 private fun InstallAction(m: ModelUi, vm: BenchViewModel, compact: Boolean = false) {
     when {
         m.installed -> Text("installé", style = Type.Small.copy(fontSize = 12.sp, color = Ink.Ok))
-        m.downloading -> Text("%d %%".format((100 * m.present / m.spec.sizeBytes.coerceAtLeast(1)).toInt()), style = Type.Small.copy(fontSize = 12.sp, color = Ink.Busy))
-        m.queued -> Text("en attente", style = Type.Small.copy(fontSize = 12.sp))
+        m.downloading || m.queued -> Text(
+            (if (m.downloading) "%d %%".format((100 * m.present / m.spec.sizeBytes.coerceAtLeast(1)).toInt()) else "en attente") + " · arrêter",
+            style = Type.Small.copy(fontSize = 12.sp, color = Ink.Busy),
+            modifier = Modifier.clickable(role = Role.Button) { vm.cancelDownload(m.spec) }.padding(vertical = if (compact) 6.dp else 8.dp),
+        )
         else -> Text(
             (if (m.present > 0) "reprendre · " else "installer · ") + mo(m.spec.sizeBytes),
             style = Type.Small.copy(fontSize = 12.sp, color = Ink.Accent),
@@ -361,8 +366,13 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
             HorizontalDivider(color = Ink.Rule)
         }
         Section("Modèles et réseau")
-        Line("Aucun accès au réseau", "Les modèles sont rangés dans Réserve, qui les télécharge et les prête. Verbatim n'a pas la permission Réseau : rien de ce que vous enregistrez ne peut quitter le téléphone.", null)
-        Line("Ouvrir Réserve", null, null) { vm.openReserve() }
+        if (!BuildConfig.AUTONOMOUS) {
+            Line("Aucun accès au réseau", "Les modèles sont rangés dans Réserve, qui les télécharge et les prête. Verbatim n'a pas la permission Réseau : rien de ce que vous enregistrez ne peut quitter le téléphone.", null)
+        } else {
+            Line("Version autonome", "Verbatim télécharge ses modèles elle-même, depuis Hugging Face uniquement, et vérifie chaque fichier. Le réseau ne sert qu'à ça : rien de ce que vous enregistrez ne quitte le téléphone." +
+                if (vm.viaReserve) " Réserve est installée : les nouveaux modèles passent par elle, partagés avec vos autres applis." else "", null)
+        }
+        if (vm.viaReserve) Line("Ouvrir Réserve", null, null) { vm.openReserve() }
         Section("Labo")
         Line("Banc d'essai", "Vitesse, mémoire, chauffe et précision des modèles", "Ouvrir", onLab)
         Line("Version", null, BuildConfig.VERSION_NAME)

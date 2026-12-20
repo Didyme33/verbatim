@@ -33,8 +33,8 @@ android {
         applicationId = "com.didyme.verbatim"
         minSdk = 29
         targetSdk = 35
-        versionCode = 18
-        versionName = "0.9.4"
+        versionCode = 19
+        versionName = "0.10.0"
 
         // arm64 pour le Pixel, x86_64 pour l'émulateur.
         // `-Ppixel` : arm64 seul, pour l'APK envoyé au téléphone.
@@ -55,6 +55,23 @@ android {
             // Clé commune à Réserve, Verbatim, Glyphe et Touche : la permission « signature »
             // de Réserve ne s'accorde qu'aux applis signées comme elle.
             signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    // Deux variantes, même identifiant : on passe de l'une à l'autre en installant par-dessus.
+    // - reserve : les modèles sont empruntés à Réserve ; pas de permission Réseau.
+    // - autonome : Verbatim télécharge ses modèles elle-même (Hugging Face seulement), pour qui
+    //   n'a que Verbatim. Si Réserve est installée, elle passe quand même par elle.
+    flavorDimensions += "modeles"
+    productFlavors {
+        create("reserve") {
+            dimension = "modeles"
+            isDefault = true
+            buildConfigField("boolean", "AUTONOMOUS", "false")
+        }
+        create("autonome") {
+            dimension = "modeles"
+            buildConfigField("boolean", "AUTONOMOUS", "true")
         }
     }
 

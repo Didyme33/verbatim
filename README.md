@@ -18,9 +18,21 @@ Verbatim enregistre, transcrit en direct, traduit, lit à voix haute et résume,
 
 ## Installer et recevoir les mises à jour
 
+Verbatim existe en deux versions, à choisir une fois pour toutes :
+
+| | **Autonome** | **Avec Réserve** |
+|---|---|---|
+| Pour qui | Verbatim seule | Verbatim avec Touche ou Glyphe |
+| Modèles | Téléchargés par Verbatim | Prêtés par [Réserve](https://github.com/Didyme33/reserve), partagés entre les applis |
+| Permission Réseau | Oui, pour les modèles seulement | Aucune |
+| Fichier | `verbatim-autonome-X.Y.Z.apk` | `verbatim-X.Y.Z.apk` |
+
+On passe de l'une à l'autre en installant l'autre APK par-dessus, sans rien perdre.
+
 1. Installer [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest) (`app-arm64-v8a-release.apk` sur presque tous les téléphones récents). Il suit les releases GitHub et propose chaque nouvelle version.
-2. Sur le téléphone, ouvrir ce lien : **[ajouter Verbatim à Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Didyme33/verbatim)**, puis toucher ＋ et *Installer*.
-3. Faire de même avec [Réserve](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Didyme33/reserve) : c'est elle qui télécharge et prête les modèles dont Verbatim a besoin pour la transcription et les résumés.
+2. Sur le téléphone, ouvrir l'un de ces liens, puis toucher *Importer* et *Installer* :
+   - **[Verbatim autonome](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522autonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%257D%2522%257D)**
+   - **[Verbatim avec Réserve](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522autonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Atrue%257D%2522%257D)**, puis [ajouter aussi Réserve](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Didyme33/reserve) : c'est elle qui télécharge et prête les modèles.
 
 Sans Obtainium : l'APK de la [dernière release](https://github.com/Didyme33/verbatim/releases/latest), à installer à la main (et à refaire à chaque version).
 L'APK est compilé pour les processeurs arm64 : c'est le cas de presque tous les téléphones Android depuis 2017.
@@ -50,13 +62,19 @@ Les versions antérieures au 20/12/2026 étaient signées avec une autre clé : 
 ## Confidentialité
 
 - **Rien ne sort du téléphone.** L'audio, les transcriptions, les traductions et les résumés restent sur l'appareil.
-- **Aucune permission Réseau** (depuis la 0.8). Les modèles sont rangés dans
-  [Réserve](https://github.com/Didyme33/reserve), l'app de modèles commune à Verbatim et Touche :
+- **Version avec Réserve : aucune permission Réseau** (depuis la 0.8). Les modèles sont rangés dans
+  [Réserve](https://github.com/Didyme33/reserve), l'app de modèles commune à Verbatim, Touche et Glyphe :
   c'est elle qui les télécharge (Hugging Face seulement, empreinte **SHA-256** vérifiée) et qui les
   prête. Ce que Verbatim enregistre ou transcrit ne peut donc pas quitter le téléphone, même par erreur.
+- **Version autonome** (depuis la 0.10) : Verbatim télécharge ses modèles elle-même, avec les mêmes
+  garanties (HTTPS vers Hugging Face seulement, chaque hôte vérifié, redirections comprises ; empreinte
+  SHA-256 de chaque fichier ; reprise après coupure). Le réseau ne sert qu'à ça : tout le code réseau
+  tient dans `app/src/autonome/` (`Net.kt`, `ModelDownloads.kt`), absent de la version avec Réserve.
+  Si Réserve est installée, la version autonome passe par elle pour les nouveaux modèles.
 - **Aucun service Google, aucune télémétrie**, aucun SDK qui appelle le réseau.
 - Les modèles s'installent à la demande, langue par langue, depuis l'écran *Langues* : « installer »
-  ouvre la feuille de Réserve, rien ne se télécharge sans accord.
+  ouvre la feuille de Réserve (ou, en version autonome sans Réserve, lance le téléchargement).
+  Rien ne se télécharge sans accord.
 
 ### Modèles empruntés à Réserve
 
@@ -139,12 +157,18 @@ Principes : le moteur est mesuré avant d'écrire l'interface, chaque écran est
 # APK de test (arm64 + x86_64 pour l'émulateur)
 ./gradlew assembleDebug
 
-# APK release pour le téléphone (arm64 seul, minifié)
-./gradlew -Ppixel assembleRelease
+# APK release pour le téléphone (arm64 seul, minifié) : les deux versions
+./gradlew -Ppixel assembleReserveRelease    # app/build/outputs/apk/reserve/release/
+./gradlew -Ppixel assembleAutonomeRelease   # app/build/outputs/apk/autonome/release/
 
 # Tests JVM (WER, rééchantillonnage, gabarits de prompt, analyse des résumés…)
-./gradlew testDebugUnitTest
+./gradlew testReserveDebugUnitTest
 ```
+
+Le catalogue des modèles (`app/src/main/assets/catalog.json`) est **celui de Réserve**, copié tel
+quel : ses URL pointent sur des révisions vérifiées (`/resolve/<commit>/`), jamais sur `main`, sans
+quoi un modèle mis à jour sur Hugging Face échouerait à la vérification SHA-256. Ne pas le
+régénérer ici avec `bench-src/gen_catalog.py` sans reporter l'épinglage.
 
 Avant un build, régénérer les données du Labo :
 

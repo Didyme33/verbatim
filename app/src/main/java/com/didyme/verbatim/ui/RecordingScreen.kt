@@ -98,7 +98,7 @@ fun RecordingScreen(onBack: () -> Unit, onFinished: (Long) -> Unit, onLanguages:
             if (s.model == null) item {
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text("Aucun modèle de transcription installé pour le ${langName(s.language).lowercase()} : l'audio est enregistré ; une fois la langue installée, vous pourrez le transcrire depuis l'enregistrement (Retranscrire, dans son menu).", style = Type.Small)
-                    Text("Installer la langue avec Réserve →", style = Type.Ui.copy(color = Ink.Accent),
+                    Text(if (com.didyme.verbatim.BuildConfig.AUTONOMOUS) "Installer la langue →" else "Installer la langue avec Réserve →", style = Type.Ui.copy(color = Ink.Accent),
                         modifier = Modifier.clickable(role = Role.Button, onClick = onLanguages).padding(vertical = 8.dp))
                 }
             }

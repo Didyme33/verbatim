@@ -82,16 +82,22 @@ private fun ModelCard(vm: BenchViewModel, m: ModelUi) {
             when {
                 m.downloading -> {
                     LinearProgressIndicator(progress = { (m.present.toFloat() / s.sizeBytes).coerceIn(0f, 1f) }, Modifier.fillMaxWidth().padding(top = 6.dp))
-                    Text("${mb(m.present)} / ${mb(s.sizeBytes)}", color = Muted, fontSize = 12.sp)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("${mb(m.present)} / ${mb(s.sizeBytes)}", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
+                        TextButton(onClick = { vm.cancelDownload(s) }) { Text("Annuler") }
+                    }
                 }
-                m.queued -> Text("En file d'attente…", color = Muted, fontSize = 13.sp)
+                m.queued -> Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("En file d'attente…", color = Muted, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { vm.cancelDownload(s) }) { Text("Annuler") }
+                }
                 m.installed -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text("✓ Installé", color = MaterialTheme.colorScheme.primary, modifier = Modifier.weight(1f))
                     TextButton(onClick = { vm.delete(s) }) { Text(if (com.didyme.verbatim.engine.ModelStore.get(androidx.compose.ui.platform.LocalContext.current).isLocal(s)) "Supprimer" else "Gérer dans Réserve") }
                 }
                 else -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(if (m.present > 0) "Partiel : ${mb(m.present)}" else "", color = Muted, fontSize = 12.sp, modifier = Modifier.weight(1f))
-                    Button(onClick = { vm.download(s) }) { Text("Installer avec Réserve") }
+                    Button(onClick = { vm.download(s) }) { Text(if (vm.viaReserve) "Installer avec Réserve" else "Télécharger") }
                 }
             }
             m.error?.let { Text(it, color = MaterialTheme.colorScheme.error, fontSize = 12.sp) }
