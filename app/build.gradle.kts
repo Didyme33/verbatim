@@ -33,8 +33,8 @@ android {
         applicationId = "com.didyme.verbatim"
         minSdk = 29
         targetSdk = 35
-        versionCode = 22
-        versionName = "0.12.0"
+        versionCode = 23
+        versionName = "0.13.0"
 
         // arm64 pour le Pixel, x86_64 pour l'émulateur.
         // `-Ppixel` : arm64 seul, pour l'APK envoyé au téléphone.

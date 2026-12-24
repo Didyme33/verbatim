@@ -18,7 +18,9 @@ data class Settings(
     val theme: String = "system",
     /** Traduction en direct : dernière langue choisie, ou null (pas de traduction). */
     val translateTo: String? = null,
-    /** Mode conversation : langue de l'interlocuteur (la mienne est [language]). */
+    /** Mode conversation : ma langue, ou null tant qu'elle n'a pas été choisie (alors [language]). */
+    val conversationMine: String? = null,
+    /** Mode conversation : langue de l'interlocuteur. */
     val conversationLang: String = "en",
     /** Mode conversation : lire chaque traduction à voix haute. */
     val speakAloud: Boolean = true,
@@ -30,7 +32,20 @@ data class Settings(
     val summaryKind: String = "MEETING",
     /** Langue de l'interface : « auto » (celle du téléphone), « fr » ou « en ». */
     val uiLang: String = "auto",
-)
+) {
+    /** Les deux langues de la conversation, la mienne d'abord, toujours différentes. */
+    val pair: Pair<String, String> get() {
+        val mine = conversationMine ?: language
+        return mine to (conversationLang.takeIf { it != mine } ?: if (mine == "en") "fr" else "en")
+    }
+
+    /** Change une des deux langues ; prendre celle de l'autre côté les échange. */
+    fun withPair(mine: Boolean, lang: String): Settings {
+        val (a, b) = pair
+        val (x, y) = if (mine) lang to (if (lang == b) a else b) else (if (lang == a) b else a) to lang
+        return copy(conversationMine = x, conversationLang = y)
+    }
+}
 
 /** Réglages de l'application (SharedPreferences), observables. */
 class Prefs private constructor(context: Context) {
@@ -45,6 +60,7 @@ class Prefs private constructor(context: Context) {
         chargingOnly = sp.getBoolean("chargingOnly", false),
         theme = sp.getString("theme", "system")!!,
         translateTo = sp.getString("translateTo", null),
+        conversationMine = sp.getString("conversationMine", null),
         conversationLang = sp.getString("conversationLang", "en")!!,
         speakAloud = sp.getBoolean("speakAloud", true),
         summaryGpu = sp.getBoolean("summaryGpu", true),
@@ -56,7 +72,7 @@ class Prefs private constructor(context: Context) {
     fun update(f: (Settings) -> Settings) {
         val s = f(_settings.value)
         sp.edit().putString("language", s.language).putBoolean("autoLanguage", s.autoLanguage).putBoolean("autoFinal", s.autoFinal).putBoolean("chargingOnly", s.chargingOnly).putString("theme", s.theme)
-            .putString("translateTo", s.translateTo).putString("conversationLang", s.conversationLang).putBoolean("speakAloud", s.speakAloud)
+            .putString("translateTo", s.translateTo).putString("conversationMine", s.conversationMine).putString("conversationLang", s.conversationLang).putBoolean("speakAloud", s.speakAloud)
             .putString("voices", s.voices.entries.joinToString(",") { "${it.key}=${it.value}" })
             .putBoolean("summaryGpu", s.summaryGpu).putString("summaryKind", s.summaryKind)
             .putString("uiLang", s.uiLang).apply()

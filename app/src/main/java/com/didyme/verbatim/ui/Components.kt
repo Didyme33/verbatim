@@ -66,6 +66,7 @@ object Icons {
     val SpeakerOff = strokeIcon("M4 10v4h4l5 4V6L8 10z", "M17 9l5 6M22 9l-5 6")
     val Mic = strokeIcon("M12 3a3 3 0 0 1 3 3v5a3 3 0 0 1-6 0V6a3 3 0 0 1 3-3z", "M5 11a7 7 0 0 0 14 0M12 18v3")
     val Arrow = strokeIcon("M5 12h14M13 6l6 6-6 6")
+    val Check = strokeIcon("M5 12l5 5 9-10")
     val Swap = strokeIcon("M7 7h12l-3-3M17 17H5l3 3")
     val ChevronDown = strokeIcon("M6 9l6 6 6-6")
     val Conversation = strokeIcon("M4 5h11v8H8l-4 3z", "M15 9h5v8l-3-2h-6v-2")

@@ -58,8 +58,7 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     BackHandler(onBack = onBack)
 
-    val mine = settings.language
-    val theirs = settings.conversationLang.takeIf { it != mine } ?: if (mine == "en") "fr" else "en"
+    val (mine, theirs) = settings.pair
     // Ce qui manque, recalculé au retour de l'écran Langues.
     val missingMine = remember(mine, theirs, s.shown.size) { session.missing(mine, theirs) }
     val missingTheirs = remember(mine, theirs, s.shown.size) { session.missing(theirs, mine) }
@@ -85,7 +84,7 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
                     Icon(Icons.Swap, null, Modifier.size(14.dp), tint = Ink.Text)
                     Text(langName(theirs), style = Type.Ui.copy(fontSize = 13.sp))
                 }
-                TargetMenu(menu, { menu = false }, mine, theirs, allowNone = false, onPick = { l -> if (l != null) prefs.update { it.copy(conversationLang = l) } }, onInstall = onLanguages)
+                TargetMenu(menu, { menu = false }, mine, theirs, allowNone = false, onPick = { l -> if (l != null) prefs.update { it.withPair(mine = false, l) } }, onInstall = onLanguages)
             }
             Box(
                 Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Switch) { prefs.update { it.copy(speakAloud = !it.speakAloud) } }
