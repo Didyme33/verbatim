@@ -1,6 +1,10 @@
 package com.didyme.verbatim.ui
 
 import com.didyme.verbatim.L
+import com.didyme.verbatim.Lang
+import com.didyme.verbatim.plural
+import android.app.Activity
+import android.content.pm.ActivityInfo
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -10,25 +14,34 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.didyme.verbatim.data.Prefs
 import com.didyme.verbatim.recorder.Conversation
 import com.didyme.verbatim.recorder.ConversationState
+import com.didyme.verbatim.recorder.Said
 import com.didyme.verbatim.recorder.Turn
+import kotlinx.coroutines.launch
 
 /** Libellés du mode conversation dans la langue de chaque moitié : parler, écoute, traitement. */
 private val WORDS = mapOf(
@@ -52,11 +65,23 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
     val ctx = LocalContext.current
     val prefs = remember { Prefs.get(ctx) }
     val settings by prefs.settings.collectAsState()
-    val session = remember { Conversation(ctx) }
-    DisposableEffect(Unit) { onDispose { session.close() } }
+    val session = remember { Conversation.open(ctx) }
+    // L'écran s'en va (Langues, thème changé) : le micro se referme, la conversation reste.
+    DisposableEffect(Unit) { onDispose { session.pause() } }
+    // Posé entre deux personnes, le téléphone se croit souvent couché ; couché, il n'y aurait plus la place des phrases.
+    DisposableEffect(Unit) {
+        val activity = ctx as? Activity
+        activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+        onDispose { activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED }
+    }
     val s by session.state.collectAsState()
     var menu by remember { mutableStateOf(false) }
-    BackHandler(onBack = onBack)
+    var asking by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    fun close() { session.close(); onBack() }
+    // Rien n'a été dit : rien à demander.
+    fun leave() { if (s.said.isEmpty()) close() else { session.pause(); asking = true } }
+    BackHandler(onBack = ::leave)
 
     val (mine, theirs) = settings.pair
     // Ce qui manque, recalculé au retour de l'écran Langues.
@@ -67,13 +92,13 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
         Half(
             side = 1, lang = theirs, other = mine, s = s, missing = missingTheirs, primary = false,
             modifier = Modifier.weight(1f).fillMaxWidth().graphicsLayer(rotationZ = 180f).background(Ink.Tint),
-            onMic = { session.toggle(1, theirs, mine, settings.speakAloud) }, onReplay = { session.replay(1, theirs) }, onLanguages = onLanguages,
+            onMic = { session.toggle(1, theirs, mine, settings.speakAloud) }, onReplay = { session.replay(1) }, onLanguages = onLanguages,
         )
         Row(
             Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) {
-            BareIconButton(Icons.Close, L("Fermer la conversation", "Close the conversation"), onBack)
+            BareIconButton(Icons.Close, L("Fermer la conversation", "Close the conversation"), ::leave)
             Box {
                 Row(
                     Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(Ink.Card).border(1.dp, Ink.Border, RoundedCornerShape(17.dp))
@@ -96,9 +121,46 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
         Half(
             side = 0, lang = mine, other = theirs, s = s, missing = missingMine, primary = true,
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            onMic = { session.toggle(0, mine, theirs, settings.speakAloud) }, onReplay = { session.replay(0, mine) }, onLanguages = onLanguages,
+            onMic = { session.toggle(0, mine, theirs, settings.speakAloud) }, onReplay = { session.replay(0) }, onLanguages = onLanguages,
         )
     }
+    if (asking) KeepSheet(
+        s.said, onKeep = { scope.launch { if (session.keep()) close() else asking = false } }, onDrop = ::close, onContinue = { asking = false },
+    )
+}
+
+/** « en français et en slovaque » / “in French and Slovak”. */
+private fun inLanguages(codes: List<String>): String {
+    val names = codes.map { L("en ", "") + langName(it).let { n -> if (Lang.french) n.lowercase() else n } }
+    return L("", "in ") + if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString(", ") + L(" et ", " and ") + names.last()
+}
+
+/** En fermant : garder ou non (maquette « K-Close »). Balayer la feuille ou revenir en arrière, c'est continuer. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun KeepSheet(said: List<Said>, onKeep: () -> Unit, onDrop: () -> Unit, onContinue: () -> Unit) {
+    var keeping by remember { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = onContinue, modifier = Modifier.statusBarsPadding(), sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Ink.Card, dragHandle = null) {
+        Column(Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(L("Garder cette conversation ?", "Keep this conversation?"), style = Type.Title.copy(fontSize = 24.sp, lineHeight = 30.sp))
+            Text(
+                plural(said.size, "phrase", "sentence") + ", " + inLanguages(said.sortedBy { it.side }.flatMap { if (it.side == 0) listOf(it.lang, it.to) else listOf(it.to, it.lang) }.distinct()) + ". " +
+                    L("Seul le texte est gardé, avec ses traductions : les voix ne sont pas enregistrées.", "Only the text is kept, with its translations: voices are not recorded."),
+                style = Type.Ui.copy(lineHeight = 22.sp, color = Ink.Snippet), modifier = Modifier.padding(bottom = 10.dp),
+            )
+            SheetButton(L("Garder", "Keep"), 52.dp, Modifier.background(Ink.Text), Ink.Paper, enabled = !keeping) { keeping = true; onKeep() }
+            SheetButton(L("Ne pas garder", "Don't keep"), 48.dp, Modifier.border(1.dp, Ink.Border, RoundedCornerShape(24.dp)), Ink.Text, enabled = !keeping, onDrop)
+            SheetButton(L("Continuer la conversation", "Continue the conversation"), 48.dp, Modifier, Ink.Muted, enabled = !keeping, onContinue)
+        }
+    }
+}
+
+@Composable
+private fun SheetButton(text: String, height: Dp, look: Modifier, color: Color, enabled: Boolean, onClick: () -> Unit) {
+    Box(
+        Modifier.fillMaxWidth().heightIn(min = height).clip(RoundedCornerShape(26.dp)).then(look).clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center,
+    ) { Text(text, style = Type.Ui.copy(fontSize = 16.sp, fontWeight = FontWeight(500), color = color), textAlign = TextAlign.Center) }
 }
 
 /** Une moitié : la dernière phrase de l'autre traduite en [lang] (grande), l'original (petit), le micro. */

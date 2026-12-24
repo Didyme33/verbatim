@@ -1,11 +1,19 @@
 package com.didyme.verbatim.recorder
 
 import com.didyme.verbatim.L
+import com.didyme.verbatim.Lang
 import android.annotation.SuppressLint
 import android.content.Context
 import android.media.AudioFormat
 import android.media.AudioRecord
 import android.media.MediaRecorder
+import com.didyme.verbatim.data.KeptPhrase
+import com.didyme.verbatim.data.LibraryDb
+import com.didyme.verbatim.data.Pass
+import com.didyme.verbatim.data.Recording
+import com.didyme.verbatim.data.RecordingState
+import com.didyme.verbatim.data.SegmentRow
+import com.didyme.verbatim.data.TranslationRow
 import com.didyme.verbatim.engine.Engines
 import com.didyme.verbatim.engine.ModelChoice
 import com.didyme.verbatim.engine.SAMPLE_RATE
@@ -17,10 +25,34 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import java.io.Closeable
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.concurrent.Executors
 
-/** Ce qu'une moitié d'écran affiche : la dernière phrase de l'autre, traduite pour elle, et l'original. */
-data class Turn(val translated: String, val original: String)
+/** Ce qu'une moitié d'écran affiche : la dernière phrase de l'autre, traduite pour elle (en [lang]), et l'original. */
+data class Turn(val translated: String, val original: String, val lang: String)
+
+/** Une phrase dite par [side], en [lang], et sa traduction en [to] ; [startMs] et [endMs] : heure de l'horloge. */
+data class Said(val side: Int, val lang: String, val text: String, val to: String, val translated: String, val startMs: Long, val endMs: Long)
+
+/**
+ * Ce qui entre dans la bibliothèque quand on garde la conversation : un « enregistrement » sans son, et ses
+ * phrases, datées depuis la première. Les langues sont celles de la fin, si l'on en a changé en route.
+ */
+fun toKeep(said: List<Said>, title: (Long) -> String): Pair<Recording, List<KeptPhrase>> {
+    val start = said.first().startMs
+    fun last(side: Int) = said.last().let { if (it.side == side) it.lang else it.to }
+    val r = Recording(
+        title = title(start), createdAt = start, durationMs = said.last().endMs - start, language = last(0), conversationWith = last(1),
+        audioFile = "", state = RecordingState.DONE,
+    )
+    return r to said.map {
+        KeptPhrase(
+            SegmentRow(recordingId = 0, pass = Pass.FINAL, startMs = it.startMs - start, endMs = it.endMs - start, text = it.text, lang = it.lang, side = it.side),
+            TranslationRow(segmentId = 0, lang = it.to, engine = TranslationService.ENGINE_MT, text = it.translated),
+        )
+    }
+}
 
 data class ConversationState(
     /** Côté qui parle (0 = moi, en bas ; 1 = l'interlocuteur, en haut), ou null. */
@@ -30,6 +62,8 @@ data class ConversationState(
     val level: Float = 0f,
     /** Dernier message destiné à chaque côté. */
     val shown: Map<Int, Turn> = emptyMap(),
+    /** Tout ce qui a été dit, dans l'ordre : en mémoire seulement, tant qu'on n'a pas choisi de le garder. */
+    val said: List<Said> = emptyList(),
     val error: String? = null,
 )
 
@@ -37,9 +71,12 @@ data class ConversationState(
  * Mode conversation, face à face : chacun touche son micro et parle dans sa langue ; la fin de
  * phrase est détectée au silence (Silero VAD, 1 s) ou par un second appui. La phrase est
  * transcrite (Parakeet), traduite (Bergamot) puis lue à voix haute pour l'autre (Piper).
- * Rien n'est enregistré.
+ *
+ * Les voix ne sont jamais enregistrées. Le texte reste en mémoire jusqu'à la fermeture, où l'on choisit de
+ * le garder ([keep]) ou non. La conversation est unique et survit à l'écran ([open]) : passer par l'écran
+ * Langues ou changer de thème ne fait rien perdre.
  */
-class Conversation(private val context: Context) : Closeable {
+class Conversation private constructor(private val context: Context) : Closeable {
     private val translation = TranslationService.get(context)
     private val voice = VoiceService.get(context)
     private val recorder = Recorder.get(context)
@@ -50,6 +87,10 @@ class Conversation(private val context: Context) : Closeable {
     val state: StateFlow<ConversationState> = _state.asStateFlow()
     private var capture: Job? = null
     @Volatile private var stopRequested = false
+    /** Écran quitté ou question posée : la phrase en cours se termine, sans lecture à voix haute. */
+    @Volatile private var quiet = false
+    /** Numéro de la prise de parole : la fin d'une ancienne (voix coupée) ne touche pas à l'état de la suivante. */
+    @Volatile private var serial = 0
 
     /** Ce qui manque pour qu'une phrase dite en [from] arrive à l'autre en [to] (transcription et traduction). */
     fun missing(from: String, to: String): List<String> = buildList {
@@ -64,32 +105,61 @@ class Conversation(private val context: Context) : Closeable {
         if (s.listening != null || s.working != null) return
         voice.stop()
         stopRequested = false
+        quiet = false
+        val mine = ++serial
+        val startMs = System.currentTimeMillis()
         _state.update { it.copy(listening = side, error = null, level = 0f) }
         capture = scope.launch {
             try {
                 val audio = listen()
+                val endMs = System.currentTimeMillis()
                 _state.update { it.copy(listening = null, working = side, level = 0f) }
                 if (audio.size < SAMPLE_RATE / 4) return@launch
                 val text = transcribe(audio, from)
                 if (text.isBlank()) return@launch
                 val out = translation.translate(listOf(text), from, to).first()
-                _state.update { it.copy(shown = it.shown + ((1 - side) to Turn(out, text))) }
+                _state.update { it.copy(shown = it.shown + ((1 - side) to Turn(out, text, to)), said = it.said + Said(side, from, text, to, out, startMs, endMs)) }
                 _state.update { it.copy(working = null) }
-                if (speakAloud && voice.canSpeak(to)) voice.say(out, to)
+                if (speakAloud && !quiet && voice.canSpeak(to)) voice.say(out, to)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Throwable) {
                 _state.update { it.copy(error = e.message ?: e.toString()) }
             } finally {
-                _state.update { it.copy(listening = null, working = null, level = 0f) }
+                if (serial == mine) _state.update { it.copy(listening = null, working = null, level = 0f) }
             }
         }
     }
 
-    /** Relit le dernier message destiné à [side]. */
-    fun replay(side: Int, lang: String) {
+    /** Relit le dernier message destiné à [side], dans la langue où il a été traduit. */
+    fun replay(side: Int) {
         val t = _state.value.shown[side] ?: return
-        if (voice.canSpeak(lang)) scope.launch { voice.say(t.translated, lang) }
+        if (voice.canSpeak(t.lang)) scope.launch { voice.say(t.translated, t.lang) }
+    }
+
+    /** Referme le micro et fait taire la voix ; la phrase en cours finit d'être traduite. */
+    fun pause() {
+        quiet = true
+        stopRequested = true
+        voice.stop()
+    }
+
+    /** Range la conversation dans la bibliothèque, phrase en cours comprise ; dit si c'est fait. */
+    suspend fun keep(): Boolean {
+        pause()
+        capture?.join()
+        val said = _state.value.said
+        if (said.isEmpty()) return true
+        return try {
+            val (r, phrases) = toKeep(said) { L("Conversation, ", "Conversation, ") + SimpleDateFormat("HH:mm", Lang.locale).format(Date(it)) }
+            LibraryDb.get(context).dao().keep(r, phrases)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _state.update { it.copy(error = L("La conversation n'a pas pu être gardée : ", "The conversation could not be kept: ") + (e.message ?: e.toString())) }
+            false
+        }
     }
 
     /** Capte jusqu'à 1 s de silence après la parole, un second appui, ou 30 s. Renvoie la parole (remise à niveau). */
@@ -135,11 +205,20 @@ class Conversation(private val context: Context) : Closeable {
     }
 
     override fun close() {
+        if (current === this) current = null
         stopRequested = true
         voice.stop()
         scope.cancel()
         // Libération des modèles sur leur propre thread, après la fin d'une transcription éventuelle.
         asrThread.executor.execute { engines.values.forEach { it.close() }; engines.clear() }
         (asrThread.executor as java.util.concurrent.ExecutorService).shutdown()
+    }
+
+    companion object {
+        /** La conversation en cours, ou null. */
+        @Volatile var current: Conversation? = null
+            private set
+
+        fun open(context: Context): Conversation = synchronized(this) { current ?: Conversation(context.applicationContext).also { current = it } }
     }
 }

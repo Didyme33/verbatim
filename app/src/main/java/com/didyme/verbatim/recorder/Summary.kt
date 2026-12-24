@@ -103,14 +103,17 @@ class SummaryService private constructor(context: Context) {
         val cache = File(app.noBackupFilesDir, "litertlm-cache")
         running = scope.launch {
             try {
-                val segs = dao.segmentsNow(id, Pass.FINAL).ifEmpty { dao.segmentsNow(id, Pass.LIVE) }
-                val texts = segs.map { it.text }
+                // Conversation : chaque phrase dans ma langue, avec qui l'a dite.
+                val talk = dao.get(id)?.conversationWith != null
+                val phrases = if (talk) dao.phrasesNow(id) else emptyList()
+                val texts = if (talk) phrases.map { it.mine } else dao.segmentsNow(id, Pass.FINAL).ifEmpty { dao.segmentsNow(id, Pass.LIVE) }.map { it.text }
+                val lines = if (talk) phrases.map { Summarizer.spoken(it.side, it.mine, lang) } else texts
                 val t0 = System.nanoTime()
                 val result = withContext(thread) {
                     purgeOtherUnit(cache, useGpu)
                     if (useGpu) gpuMarker.writeText("$id ${kind.name}")
                     LiteLlm(store, spec, useGpu, CONTEXT, cache).also { model = it }.use { m ->
-                        Summarizer(m).summarize(texts, kind, lang) { p ->
+                        Summarizer(m).summarize(lines, kind, lang, sides = talk) { p ->
                             ensureActive()
                             _job.value = SummaryJob(id, kind, p.step, p.steps, p.promptDone, p.promptTotal, p.text)
                         }

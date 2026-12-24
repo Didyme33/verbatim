@@ -1,6 +1,7 @@
 package com.didyme.verbatim.ui
 
 import com.didyme.verbatim.L
+import com.didyme.verbatim.plural
 import com.didyme.verbatim.Lang
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -50,6 +51,7 @@ import com.didyme.verbatim.data.Recording
 import com.didyme.verbatim.data.RecordingItem
 import com.didyme.verbatim.data.RecordingState
 import com.didyme.verbatim.data.SearchHit
+import com.didyme.verbatim.data.searchAll
 import com.didyme.verbatim.engine.LANGUAGE_NAMES
 import com.didyme.verbatim.recorder.Processor
 import com.didyme.verbatim.recorder.ProcessorState
@@ -86,9 +88,7 @@ fun LibraryScreen(
     var hits by remember { mutableStateOf<List<SearchHit>>(emptyList()) }
     LaunchedEffect(query) {
         delay(150)
-        // Syntaxe FTS4 : lettres et chiffres seulement, chaque mot en préfixe.
-        val q = query.split(Regex("[^\\p{L}\\p{N}]+")).filter { it.isNotEmpty() }.joinToString(" ") { "$it*" }
-        hits = if (q.isEmpty()) emptyList() else runCatching { dao.search(q) }.getOrDefault(emptyList())
+        hits = runCatching { dao.searchAll(query) }.getOrDefault(emptyList())
     }
 
     Column(Modifier.fillMaxSize().background(Ink.Paper)) {
@@ -126,7 +126,10 @@ fun LibraryScreen(
                             lastDay = day
                             item(key = "day-$day") { Text(day.uppercase(Lang.locale), style = Type.Overline, modifier = Modifier.padding(top = 18.dp, bottom = 2.dp)) }
                         }
-                        item(key = it.recording.id) { RecordingRow(it, proc) { onOpen(it.recording.id, null) } }
+                        item(key = it.recording.id) {
+                            if (it.recording.conversationWith != null) ConversationRow(it) { onOpen(it.recording.id, null) }
+                            else RecordingRow(it, proc) { onOpen(it.recording.id, null) }
+                        }
                     }
                 }
             }
@@ -353,6 +356,25 @@ private fun RecordingRow(item: RecordingItem, proc: ProcessorState, onClick: () 
             val (label, busy) = stateLabel(r, proc)
             Text(label, style = Type.Small.copy(fontSize = 12.sp, color = if (busy) Ink.Busy else Ink.Muted))
         }
+    }
+    HorizontalDivider(color = Ink.Rule)
+}
+
+/** Une conversation gardée : son icône, son nombre de phrases, ses deux langues (maquette « K-Library »). */
+@Composable
+private fun ConversationRow(item: RecordingItem, onClick: () -> Unit) {
+    val r = item.recording
+    Column(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Icon(Icons.Conversation, L("Conversation", "Conversation"), Modifier.size(18.dp), tint = Ink.Text)
+            Text(r.title, style = Type.Body.copy(lineHeight = 25.sp), modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(plural(item.phrases, "phrase", "sentence"), style = Type.Time.copy(fontSize = 12.sp))
+        }
+        item.snippet?.let { Text(it, style = Type.Ui.copy(fontSize = 14.sp, lineHeight = 20.sp, color = Ink.Snippet), maxLines = 2, overflow = TextOverflow.Ellipsis) }
+        Text(
+            SimpleDateFormat("HH:mm", Lang.locale).format(Date(r.createdAt)) + " · " + r.language.uppercase() + L(" et ", " and ") + r.conversationWith.orEmpty().uppercase(),
+            style = Type.Small.copy(fontSize = 12.sp),
+        )
     }
     HorizontalDivider(color = Ink.Rule)
 }

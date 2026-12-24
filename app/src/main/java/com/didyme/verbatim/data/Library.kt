@@ -30,6 +30,11 @@ data class Recording(
      * porte la sienne ([SegmentRow.lang]).
      */
     @ColumnInfo(defaultValue = "0") val autoLanguage: Boolean = false,
+    /**
+     * Conversation gardée (v0.14) : langue de l'interlocuteur ; [language] est la mienne. Il n'y a alors
+     * pas de son ([audioFile] vide) et chaque phrase porte son côté ([SegmentRow.side]). Sinon null.
+     */
+    val conversationWith: String? = null,
 )
 
 /** Un segment de texte horodaté. La passe finale remplace la passe live une fois terminée. */
@@ -47,6 +52,8 @@ data class SegmentRow(
     val text: String,
     /** Langue détectée du segment (enregistrement en langue détectée), sinon null = [Recording.language]. */
     val lang: String? = null,
+    /** Conversation : 0 = moi, 1 = l'interlocuteur ; null pour un enregistrement. */
+    val side: Int? = null,
 )
 
 /**
@@ -99,10 +106,21 @@ data class SegmentFts(val text: String)
 )
 data class Bookmark(@PrimaryKey(autoGenerate = true) val id: Long = 0, val recordingId: Long, val atMs: Long)
 
-/** Ligne de la bibliothèque : l'enregistrement et le début de son texte (finale si elle existe). */
-data class RecordingItem(@Embedded val recording: Recording, val snippet: String?)
+/** Ligne de la bibliothèque : l'enregistrement, le début de son texte (finale si elle existe) et, pour une conversation, son nombre de phrases. */
+data class RecordingItem(@Embedded val recording: Recording, val snippet: String?, val phrases: Int = 0)
 
-data class SearchHit(val recordingId: Long, val title: String, val startMs: Long, val text: String)
+data class SearchHit(val recordingId: Long, val title: String, val startMs: Long, val text: String, val createdAt: Long = 0)
+
+/** Une phrase d'une conversation gardée : ce qui a été dit ([text], en [lang]) et sa traduction pour l'autre. */
+data class Phrase(val id: Long, val recordingId: Long, val side: Int, val lang: String, val text: String, val translation: String?, val startMs: Long) {
+    /** La phrase telle que je la lis : mes mots, ou la traduction de ceux de l'autre. */
+    val mine: String get() = if (side == 0) text else translation ?: text
+    /** La même, dans l'autre langue ; null s'il n'y a rien de plus à montrer. */
+    val theirs: String? get() = if (side == 0) translation else text.takeIf { translation != null }
+}
+
+/** Une phrase à garder, avec sa traduction. */
+data class KeptPhrase(val row: SegmentRow, val translation: TranslationRow?)
 
 class Converters {
     @TypeConverter fun state(v: RecordingState) = v.name
@@ -123,8 +141,10 @@ interface LibraryDao {
     @Query("UPDATE recording SET title = :title WHERE id = :id") suspend fun rename(id: Long, title: String)
 
     @Query(
-        """SELECT r.*, (SELECT s.text FROM segment s WHERE s.recordingId = r.id
-                          ORDER BY CASE WHEN s.pass = 'FINAL' THEN 0 ELSE 1 END, s.startMs LIMIT 1) AS snippet
+        """SELECT r.*, (SELECT CASE WHEN s.side = 1 THEN COALESCE((SELECT t.text FROM translation t WHERE t.segmentId = s.id LIMIT 1), s.text) ELSE s.text END
+                          FROM segment s WHERE s.recordingId = r.id
+                          ORDER BY CASE WHEN s.pass = 'FINAL' THEN 0 ELSE 1 END, s.startMs LIMIT 1) AS snippet,
+                  CASE WHEN r.conversationWith IS NULL THEN 0 ELSE (SELECT COUNT(*) FROM segment s WHERE s.recordingId = r.id) END AS phrases
            FROM recording r ORDER BY r.createdAt DESC""",
     )
     fun items(): Flow<List<RecordingItem>>
@@ -160,16 +180,36 @@ interface LibraryDao {
     @Query("DELETE FROM segment WHERE recordingId = :id AND pass = :pass AND startMs >= :fromMs") suspend fun clearFrom(id: Long, pass: Pass, fromMs: Long)
 
     @Query(
-        """SELECT s.recordingId AS recordingId, r.title AS title, s.startMs AS startMs, s.text AS text
+        """SELECT s.recordingId AS recordingId, r.title AS title, s.startMs AS startMs, s.text AS text, r.createdAt AS createdAt
            FROM segment s JOIN segment_fts f ON s.id = f.rowid JOIN recording r ON r.id = s.recordingId
-           WHERE segment_fts MATCH :query
+           WHERE segment_fts MATCH :query AND r.conversationWith IS NULL
              AND s.pass = CASE WHEN EXISTS (SELECT 1 FROM segment x WHERE x.recordingId = s.recordingId AND x.pass = 'FINAL') THEN 'FINAL' ELSE 'LIVE' END
            ORDER BY r.createdAt DESC, s.startMs LIMIT 200""",
     )
     suspend fun search(query: String): List<SearchHit>
+
+    @Query("SELECT $PHRASE WHERE s.recordingId = :id ORDER BY s.startMs, s.id") fun phrases(id: Long): Flow<List<Phrase>>
+    @Query("SELECT $PHRASE WHERE s.recordingId = :id ORDER BY s.startMs, s.id") suspend fun phrasesNow(id: Long): List<Phrase>
+    @Query("SELECT $PHRASE JOIN recording r ON r.id = s.recordingId WHERE r.conversationWith IS NOT NULL ORDER BY s.startMs, s.id") suspend fun allPhrases(): List<Phrase>
+    @Query("SELECT * FROM recording WHERE conversationWith IS NOT NULL") suspend fun conversations(): List<Recording>
+
+    /** Garde une conversation : tout ou rien. */
+    @Transaction
+    suspend fun keep(r: Recording, phrases: List<KeptPhrase>): Long {
+        val id = insert(r)
+        for (p in phrases) {
+            val seg = insert(p.row.copy(recordingId = id))
+            p.translation?.let { upsert(it.copy(segmentId = seg)) }
+        }
+        return id
+    }
 }
 
-@Database(entities = [Recording::class, SegmentRow::class, SegmentFts::class, Bookmark::class, TranslationRow::class, SummaryRow::class], version = 5, exportSchema = false)
+/** Colonnes et jointure de [Phrase] : une conversation n'a qu'une traduction par phrase. */
+private const val PHRASE = "s.id AS id, s.recordingId AS recordingId, s.side AS side, s.lang AS lang, s.text AS text, t.text AS translation, s.startMs AS startMs " +
+    "FROM segment s LEFT JOIN translation t ON t.segmentId = s.id"
+
+@Database(entities = [Recording::class, SegmentRow::class, SegmentFts::class, Bookmark::class, TranslationRow::class, SummaryRow::class], version = 6, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class LibraryDb : RoomDatabase() {
     abstract fun dao(): LibraryDao
@@ -207,10 +247,18 @@ abstract class LibraryDb : RoomDatabase() {
             }
         }
 
+        /** v0.14 : conversations gardées. */
+        val MIGRATION_5_6 = object : androidx.room.migration.Migration(5, 6) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `recording` ADD COLUMN `conversationWith` TEXT")
+                db.execSQL("ALTER TABLE `segment` ADD COLUMN `side` INTEGER")
+            }
+        }
+
         @Volatile private var instance: LibraryDb? = null
         fun get(context: Context): LibraryDb = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(context.applicationContext, LibraryDb::class.java, "library.db")
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4, MIGRATION_4_5, MIGRATION_5_6)
                 .build().also { instance = it }
         }
     }

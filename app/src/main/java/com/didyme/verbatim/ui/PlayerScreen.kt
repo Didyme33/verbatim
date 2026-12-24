@@ -57,10 +57,20 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+/** Ouvre un élément de la bibliothèque : un enregistrement, ou une conversation gardée (sans son). */
+@Composable
+fun PlayerScreen(id: Long, startAtMs: Long?, onBack: () -> Unit, onLanguages: () -> Unit) {
+    val ctx = LocalContext.current
+    val rec by remember(id) { LibraryDb.get(ctx).dao().observe(id) }.collectAsState(initial = null)
+    BackHandler(onBack = onBack)
+    val r = rec ?: return
+    if (r.conversationWith != null) KeptConversation(r, startAtMs, onBack, onLanguages) else RecordingPlayer(id, startAtMs, onBack, onLanguages)
+}
+
 /** Lecture d'un enregistrement : texte synchronisé, formes d'onde réelles, repères. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun PlayerScreen(id: Long, startAtMs: Long?, onBack: () -> Unit, onLanguages: () -> Unit) {
+private fun RecordingPlayer(id: Long, startAtMs: Long?, onBack: () -> Unit, onLanguages: () -> Unit) {
     val ctx = LocalContext.current
     val dao = remember { LibraryDb.get(ctx).dao() }
     val recorder = remember { Recorder.get(ctx) }
@@ -380,7 +390,7 @@ private fun modelLabel(id: String?) = when {
 }
 
 @Composable
-private fun Segment(text: String, selected: Boolean, onClick: () -> Unit) {
+internal fun Segment(text: String, selected: Boolean, onClick: () -> Unit) {
     Box(
         Modifier.height(30.dp).background(if (selected) Ink.Text else Ink.Card).clickable(role = Role.Tab, onClick = onClick).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center,

@@ -58,7 +58,8 @@ fun SummaryPane(r: Recording, summary: SummaryRow?, segsHash: Long, hasText: Boo
     var choosing by remember(r.id) { mutableStateOf(false) }
     val lang0 = summary?.lang ?: r.language.takeIf { it in LANGUAGE_NAMES } ?: "fr"
     var lang by remember(r.id, summary?.lang) { mutableStateOf(lang0) }
-    var kind by remember(r.id, summary?.kind) { mutableStateOf(summary?.kind?.let { runCatching { SummaryKind.valueOf(it) }.getOrNull() } ?: runCatching { SummaryKind.valueOf(settings.summaryKind) }.getOrDefault(SummaryKind.MEETING)) }
+    val talk = r.conversationWith != null
+    var kind by remember(r.id, summary?.kind) { mutableStateOf(summary?.kind?.let { runCatching { SummaryKind.valueOf(it) }.getOrNull() } ?: if (talk) SummaryKind.CONVERSATION else runCatching { SummaryKind.valueOf(settings.summaryKind) }.getOrDefault(SummaryKind.MEETING)) }
     fun start(k: SummaryKind = kind, gpu: Boolean? = null) { choosing = false; svc.start(r.id, k, lang, gpu) }
 
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
@@ -75,15 +76,15 @@ fun SummaryPane(r: Recording, summary: SummaryRow?, segsHash: Long, hasText: Boo
             mine != null -> Progress(mine.text, mine.progress, mine.step, mine.steps, onStop = svc::stop)
             job != null && summary == null -> Text(L("Un autre résumé est en cours ; celui-ci pourra être lancé ensuite.", "Another summary is in progress; this one can be started afterwards."), style = Type.Small)
             summary != null && !choosing -> Done(r, summary, stale = summary.sourceHash != segsHash, onRedo = { choosing = true }, onKind = { k -> kind = k; start(k) })
-            else -> Start(kind, { kind = it; prefs.update { s -> s.copy(summaryKind = it.name) } }, lang, { lang = it }, hasText, svc.installed(), busy = job != null, onStart = { start() }, onInstall = onLanguages,
+            else -> Start(talk, kind, { kind = it; if (!talk) prefs.update { s -> s.copy(summaryKind = it.name) } }, lang, { lang = it }, hasText, svc.installed(), busy = job != null, onStart = { start() }, onInstall = onLanguages,
                 onCancel = if (summary != null) ({ choosing = false }) else null)
         }
     }
 }
 
 @Composable
-private fun Start(kind: SummaryKind, onKind: (SummaryKind) -> Unit, lang: String, onLang: (String) -> Unit, hasText: Boolean, installed: Boolean, busy: Boolean, onStart: () -> Unit, onInstall: () -> Unit, onCancel: (() -> Unit)?) {
-    Text(L("Quel genre d'enregistrement ?", "What kind of recording?"), style = Type.Title.copy(fontSize = 22.sp))
+private fun Start(talk: Boolean, kind: SummaryKind, onKind: (SummaryKind) -> Unit, lang: String, onLang: (String) -> Unit, hasText: Boolean, installed: Boolean, busy: Boolean, onStart: () -> Unit, onInstall: () -> Unit, onCancel: (() -> Unit)?) {
+    Text(if (talk) L("Quel genre de résumé ?", "What kind of summary?") else L("Quel genre d'enregistrement ?", "What kind of recording?"), style = Type.Title.copy(fontSize = 22.sp))
     SummaryKind.entries.forEach { k ->
         val on = k == kind
         Row(
@@ -207,7 +208,8 @@ private fun Done(r: Recording, s: SummaryRow, stale: Boolean, onRedo: () -> Unit
         }
         LinkButton(L("Partager", "Share")) { shareSummary(ctx, r.title, s) }
     }
-    Text(L("Résumé automatique, hors ligne. Les personnes ne sont pas identifiées : vérifiez noms, chiffres et dates.", "Automatic offline summary. Speakers are not identified: check names, figures and dates."), style = Type.Small.copy(fontSize = 12.sp, lineHeight = 17.sp))
+    Text(if (r.conversationWith != null) L("Résumé automatique, hors ligne : vérifiez noms, chiffres et dates.", "Automatic offline summary: check names, figures and dates.")
+        else L("Résumé automatique, hors ligne. Les personnes ne sont pas identifiées : vérifiez noms, chiffres et dates.", "Automatic offline summary. Speakers are not identified: check names, figures and dates."), style = Type.Small.copy(fontSize = 12.sp, lineHeight = 17.sp))
 }
 
 @Composable

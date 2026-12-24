@@ -28,6 +28,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.didyme.verbatim.data.Prefs
+import com.didyme.verbatim.recorder.Conversation
 import com.didyme.verbatim.recorder.Processor
 import com.didyme.verbatim.recorder.Recorder
 import com.didyme.verbatim.recorder.RecorderState
@@ -78,6 +79,8 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch { Processor.get(this@MainActivity).recover() }
         // Retour dans l'application pendant un enregistrement : on rouvre l'écran d'enregistrement.
         if (Recorder.get(this).state.value.phase != RecorderState.Phase.IDLE) go(Screen.Recording)
+        // Même chose pour une conversation (téléphone tourné, thème changé) : elle n'est gardée qu'à la fermeture.
+        else if (Conversation.current != null) go(Screen.Conversation)
 
         setContent {
             val settings by Prefs.get(this).settings.collectAsStateWithLifecycle()
@@ -177,7 +180,7 @@ class MainActivity : ComponentActivity() {
             else -> null
         } ?: return
         importing = uri
-        while (stack.size > 1 && stack.last() != Screen.Recording) stack.removeAt(stack.lastIndex)
+        while (stack.size > 1 && stack.last() != Screen.Recording && stack.last() != Screen.Conversation) stack.removeAt(stack.lastIndex)
     }
 
     private fun import(uri: Uri, lang: String, auto: Boolean) {

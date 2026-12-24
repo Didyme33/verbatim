@@ -24,7 +24,7 @@ class Summarizer(private val llm: ChatModel) {
 
     data class Result(val text: String, val parts: Int, val stats: List<Llm.Stats>)
 
-    fun summarize(paragraphs: List<String>, kind: SummaryKind, lang: String, onProgress: (Progress) -> Unit): Result {
+    fun summarize(paragraphs: List<String>, kind: SummaryKind, lang: String, sides: Boolean = false, onProgress: (Progress) -> Unit): Result {
         val stats = ArrayList<Llm.Stats>()
         var texts = paragraphs.map { it.trim() }.filter { it.isNotEmpty() }
         require(texts.isNotEmpty()) { L("Transcription vide", "Empty transcript") }
@@ -33,13 +33,13 @@ class Summarizer(private val llm: ChatModel) {
         while (true) {
             val chunks = chunk(texts, budget(FINAL_TOKENS))
             if (chunks.size == 1) {
-                val out = run(system(kind, lang, notes), (if (notes) "Notes:\n\n" else "Transcript:\n\n") + chunks[0], FINAL_TOKENS, stats) { d, t, s -> onProgress(Progress(parts, parts, d, t, s)) }
+                val out = run(system(kind, lang, notes, sides), (if (notes) "Notes:\n\n" else "Transcript:\n\n") + chunks[0], FINAL_TOKENS, stats) { d, t, s -> onProgress(Progress(parts, parts, d, t, s)) }
                 return Result(out, parts, stats)
             }
             // Trop long : chaque partie devient des notes, et l'on recommence sur les notes.
             parts = chunks.size + 1
             texts = chunks.mapIndexed { i, c ->
-                run(partSystem(lang), "Transcript (part ${i + 1} of ${chunks.size}):\n\n$c", PART_TOKENS, stats) { d, t, s -> onProgress(Progress(i + 1, parts, d, t, s)) }
+                run(partSystem(lang, sides), "Transcript (part ${i + 1} of ${chunks.size}):\n\n$c", PART_TOKENS, stats) { d, t, s -> onProgress(Progress(i + 1, parts, d, t, s)) }
             }
             notes = true
         }
@@ -109,13 +109,36 @@ class Summarizer(private val llm: ChatModel) {
             "ru" to listOf("Краткое содержание", "Ключевые моменты", "Решения", "Задачи", "Название", "Сделать", "Темы", "Согласие и разногласия", "Дальнейшие шаги"),
         )
 
-        private fun common(lang: String) =
-            "The text comes from automatic speech recognition: it may contain recognition errors and has no speaker labels. " +
+        /**
+         * Conversation gardée : on sait qui parle. Comment appeler le lecteur du résumé et son interlocuteur ;
+         * les mêmes mots servent d'étiquettes aux phrases. Essai sur PC (24/12/2026, Gemma 4 E2B, 12 phrases) :
+         * sans étiquette le résumé reste vague, avec « Me » et « Other » il se trompe de personne, avec ces mots non.
+         */
+        val PEOPLE = mapOf(
+            "fr" to ("Vous" to "L'autre personne"), "en" to ("You" to "The other person"), "es" to ("Usted" to "La otra persona"),
+            "de" to ("Sie" to "Die andere Person"), "it" to ("Lei" to "L'altra persona"), "pt" to ("Você" to "A outra pessoa"),
+            "nl" to ("U" to "De andere persoon"), "pl" to ("Ty" to "Druga osoba"), "cs" to ("Vy" to "Druhá osoba"),
+            "sk" to ("Vy" to "Druhá osoba"), "uk" to ("Ви" to "Інша особа"), "ru" to ("Вы" to "Собеседник"),
+        )
+
+        /** Une phrase de conversation, précédée de qui l'a dite ([side] 0 = le lecteur du résumé). */
+        fun spoken(side: Int, text: String, lang: String) = PEOPLE.getValue(lang).let { if (side == 0) it.first else it.second } + ": " + text
+
+        private fun speakers(lang: String, fromNotes: Boolean): String {
+            val (you, other) = PEOPLE.getValue(lang)
+            return (if (fromNotes) "In these notes, " else "Each line starts with who is speaking: ") +
+                "\"$you\" is the reader of this summary, always call them \"${you.lowercase()}\"; " +
+                "\"$other\" is the person they were talking to, always call them \"${other.lowercase()}\". "
+        }
+
+        private fun common(lang: String, sides: Boolean, fromNotes: Boolean = false) =
+            (if (sides) "The text comes from automatic speech recognition and machine translation: it may contain errors. " + speakers(lang, fromNotes)
+            else "The text comes from automatic speech recognition: it may contain recognition errors and has no speaker labels. ") +
                 "Use only information present in the text; never invent names, dates or figures. " +
                 "Write everything in ${langName(lang)}. Plain text only, no Markdown (no #, no **); " +
                 "put each section title alone on its own line, and start bullets with \"- \". Be concise."
 
-        fun system(kind: SummaryKind, lang: String, fromNotes: Boolean): String {
+        fun system(kind: SummaryKind, lang: String, fromNotes: Boolean, sides: Boolean = false): String {
             val h = HEADINGS.getValue(lang)
             val src = if (fromNotes) "notes taken on successive parts of the transcript of " else "the transcript of "
             val task = when (kind) {
@@ -124,16 +147,16 @@ class Summarizer(private val llm: ChatModel) {
                 SummaryKind.NOTE -> "You summarize ${src}a personal voice memo dictated by its author.\nStructure, with exactly these section titles:\n" +
                     "${h[4]}: a short title (8 words at most).\n${h[0]}: bullets with the essential ideas, from the author's point of view.\n" +
                     "${h[5]}: tasks, reminders or ideas to follow up.\n"
-                SummaryKind.CONVERSATION -> "You summarize ${src}a conversation between two or more people.\nStructure, with exactly these section titles:\n" +
+                SummaryKind.CONVERSATION -> "You summarize ${src}a conversation between ${if (sides) "two people" else "two or more people"}.\nStructure, with exactly these section titles:\n" +
                     "${h[0]}: 2 to 4 sentences.\n${h[6]}: one bullet per topic discussed, with what was said about it.\n" +
                     "${h[7]}: bullets.\n${h[8]}: bullets.\n"
             }
-            return task + "If nothing in the text fits a section, write its title followed by a line with only \"—\", and nothing else.\n" + common(lang)
+            return task + "If nothing in the text fits a section, write its title followed by a line with only \"—\", and nothing else.\n" + common(lang, sides, fromNotes)
         }
 
-        private fun partSystem(lang: String) =
+        private fun partSystem(lang: String, sides: Boolean) =
             "You take notes on one part of a longer transcript. Write a dense list of bullets keeping every fact, " +
                 "name, figure, decision, task and opinion of this part, in the order they appear. No introduction, no conclusion.\n" +
-                common(lang)
+                common(lang, sides)
     }
 }
