@@ -280,11 +280,11 @@ private fun Card(title: String, m: ModelUi, text: String, vm: BenchViewModel) {
 }
 
 /**
- * Taux d'erreur par mot avec le modèle final. FR/EN/DE/PL/CS : mesuré ici (FLEURS, 20 phrases).
+ * Taux d'erreur par mot avec le modèle final. FR/EN/DE/PL/CS : mesuré ici (FLEURS, 20 phrases ; SK : 100).
  * Autres : chiffre publié par NVIDIA pour Parakeet v3 (FLEURS, texte normalisé — plus flatteur :
  * NVIDIA donne 5 % en français là où on mesure 10 %).
  */
-private val MEASURED = mapOf("fr" to 10, "en" to 10, "de" to 6, "pl" to 9, "cs" to 25)
+private val MEASURED = mapOf("fr" to 10, "en" to 10, "de" to 6, "pl" to 9, "cs" to 25, "sk" to 19)
 private val NVIDIA = mapOf("es" to 3, "it" to 3, "pt" to 5, "nl" to 7, "uk" to 7, "ru" to 6)
 
 private fun quality(lang: String): String? =

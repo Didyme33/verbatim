@@ -10,8 +10,9 @@ import kotlin.math.ln
  * phrases d'entraînement de FLEURS (`assets/langid.txt`, produit par bench-src/gen_langid.py).
  *
  * Mesuré sur la sortie réelle de Parakeet (30 phrases FLEURS de test par langue, SpokenLanguageTest) :
- * 328/330 phrases entières ; les deux ratées sont des phrases que Parakeet a lui-même transcrites
- * dans une autre langue. Whisper tiny, qui écoute l'audio, en trouve 288/330.
+ * 351/360 phrases entières, dont 28/30 en slovaque, ajouté le 24/12/2026 ; les ratées sont surtout
+ * laissées sans avis (tchèque et slovaque trop proches) ou transcrites par Parakeet dans une autre
+ * langue. Whisper tiny, qui écoute l'audio, en trouve 307/360.
  */
 class SpokenLanguage(profiles: String) {
     private class Profile(val counts: HashMap<String, Int>, val total: Double)

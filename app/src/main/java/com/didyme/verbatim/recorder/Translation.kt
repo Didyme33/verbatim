@@ -218,6 +218,7 @@ class VoiceService private constructor(context: Context) {
             "nl" to "Hallo, ik ben de stem die je vertalingen voorleest.",
             "pl" to "Dzień dobry, jestem głosem, który przeczyta twoje tłumaczenia.",
             "cs" to "Dobrý den, jsem hlas, který vám bude číst překlady.",
+            "sk" to "Dobrý deň, som hlas, ktorý vám bude čítať preklady.",
             "uk" to "Привіт, я голос, який читатиме ваші переклади.",
             "ru" to "Здравствуйте, я голос, который будет читать ваши переводы.",
         )

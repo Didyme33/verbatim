@@ -33,22 +33,28 @@ class SpokenLanguageTest {
         }
         sb.append("total entier $ok/${rows.size}, 3 s $ok3/${rows.size} (sans avis $none3, faux $wrong3)\n")
         println(sb)
-        assertTrue("phrases entières : $ok/${rows.size}", ok >= 325)
-        assertTrue("3 s : $ok3/${rows.size}", ok3 >= 255)
+        assertTrue("phrases entières : $ok/${rows.size}", ok >= 348)
+        assertTrue("3 s : $ok3/${rows.size}", ok3 >= 262)
     }
 
     /**
      * Un enregistrement qui change de langue : des phrases mises bout à bout, par blocs de 6 (ou 2)
      * dans l'ordre FR, EN, DE, FR, ES, UK, RU, CS, PL, IT, PT, NL ; entières, ou coupées à 3 s (le pire cas).
+     * [close] : la même suite avec le slovaque entre deux blocs de tchèque, sa langue la plus proche.
      */
     @Test fun trackerFollowsLanguageChanges() {
         assertTrue(track("hyp", 6) == 0)
         assertTrue(track("hyp", 2) == 0)
         assertTrue(track("hyp3", 6) <= 7)
+        assertEquals(0, track("hyp", 6, close))
+        assertEquals(0, track("hyp", 2, close))
+        assertTrue(track("hyp3", 6, close) <= 8)
     }
 
-    private fun track(key: String, block: Int): Int {
-        val order = listOf("fr", "en", "de", "fr", "es", "uk", "ru", "cs", "pl", "it", "pt", "nl")
+    private val usual = listOf("fr", "en", "de", "fr", "es", "uk", "ru", "cs", "pl", "it", "pt", "nl")
+    private val close = listOf("fr", "en", "de", "fr", "es", "uk", "ru", "cs", "sk", "cs", "pl", "it", "pt", "nl")
+
+    private fun track(key: String, block: Int, order: List<String> = usual): Int {
         val used = HashMap<String, Int>()
         val seq = order.flatMap { l -> val from = used[l] ?: 0; used[l] = from + block; rows.filter { it.lang == l }.drop(from).take(block).map { l to if (key == "hyp") it.hyp else it.hyp3 } }
         val tracker = LanguageTracker(id, "fr")
@@ -74,6 +80,11 @@ class SpokenLanguageTest {
     @Test fun cyrillicSplitsUkrainianFromRussian() {
         assertEquals("uk", id.guess("Я думаю, що це дуже гарна ідея, і ми її підтримуємо."))
         assertEquals("ru", id.guess("Я думаю, что это очень хорошая идея, и мы её поддерживаем."))
+    }
+
+    @Test fun slovakIsNotCzech() {
+        assertEquals("sk", id.guess("Myslím si, že je to veľmi dobrý nápad a chceme ho podporiť."))
+        assertEquals("cs", id.guess("Myslím si, že je to velmi dobrý nápad a chceme ho podpořit."))
     }
 
     @Test fun dominantIsByDuration() {

@@ -41,6 +41,7 @@ private val WORDS = mapOf(
     "nl" to Triple("Spreek", "Ik luister… tik om te stoppen", "Vertalen…"),
     "pl" to Triple("Mów", "Słucham… dotknij, aby zakończyć", "Tłumaczenie…"),
     "cs" to Triple("Mluvte", "Poslouchám… klepnutím ukončíte", "Překládám…"),
+    "sk" to Triple("Hovorte", "Počúvam… ťuknutím ukončíte", "Prekladám…"),
     "uk" to Triple("Говоріть", "Слухаю… торкніться, щоб завершити", "Перекладаю…"),
     "ru" to Triple("Говорите", "Слушаю… нажмите, чтобы закончить", "Перевожу…"),
 )

@@ -29,14 +29,14 @@ Verbatim comes in two versions; pick one once and for all:
 | For whom | Verbatim on its own | Verbatim alongside Touche or Glyphe |
 | Models | Downloaded by Verbatim | Lent by [Réserve](https://github.com/Didyme33/reserve), shared between the apps |
 | Network permission | Yes, for models only | None |
-| File | `verbatim-autonome-X.Y.Z.apk` | `verbatim-X.Y.Z.apk` |
+| File | `verbatim-standalone-X.Y.Z.apk` | `verbatim-X.Y.Z.apk` |
 
 You switch from one to the other by installing the other APK on top, without losing anything.
 
 1. Install [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest) (`app-arm64-v8a-release.apk` on almost every recent phone). It follows GitHub releases and offers each new version.
 2. On the phone, open one of these links, then tap *Import* and *Install*:
-   - **[Verbatim standalone](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522autonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%257D%2522%257D)**
-   - **[Verbatim with Réserve](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522autonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Atrue%257D%2522%257D)**, then [add Réserve as well](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Didyme33/reserve): it downloads and lends the models.
+   - **[Verbatim standalone](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522standalone%257Cautonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%257D%2522%257D)**
+   - **[Verbatim with Réserve](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522standalone%257Cautonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Atrue%257D%2522%257D)**, then [add Réserve as well](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Didyme33/reserve): it downloads and lends the models.
 
 Without Obtainium: the APK from the [latest release](https://github.com/Didyme33/verbatim/releases/latest), installed by hand (again for every version).
 The APK is built for arm64 processors: almost every Android phone since 2017.
@@ -60,7 +60,7 @@ Versions older than 20 December 2026 were signed with another key: uninstall suc
 | 🌙 **Night notebook** | Light paper-and-ink theme, and its dark counterpart. |
 | 🇬🇧🇫🇷 **English or French** | The interface is in French on a phone set to French, in English otherwise; either can be forced in the settings. |
 
-**11 languages**: French, English, Spanish, German, Italian, Portuguese, Polish, Czech, Ukrainian, Dutch, Russian — for transcription, translation (all pairs) and voice.
+**12 languages**: French, English, Spanish, German, Italian, Portuguese, Polish, Czech, Slovak, Ukrainian, Dutch, Russian — for transcription, translation (all pairs) and voice.
 
 ### Privacy
 
@@ -101,14 +101,14 @@ Verbatim existe en deux versions, à choisir une fois pour toutes :
 | Pour qui | Verbatim seule | Verbatim avec Touche ou Glyphe |
 | Modèles | Téléchargés par Verbatim | Prêtés par [Réserve](https://github.com/Didyme33/reserve), partagés entre les applis |
 | Permission Réseau | Oui, pour les modèles seulement | Aucune |
-| Fichier | `verbatim-autonome-X.Y.Z.apk` | `verbatim-X.Y.Z.apk` |
+| Fichier | `verbatim-standalone-X.Y.Z.apk` | `verbatim-X.Y.Z.apk` |
 
 On passe de l'une à l'autre en installant l'autre APK par-dessus, sans rien perdre.
 
 1. Installer [Obtainium](https://github.com/ImranR98/Obtainium/releases/latest) (`app-arm64-v8a-release.apk` sur presque tous les téléphones récents). Il suit les releases GitHub et propose chaque nouvelle version.
 2. Sur le téléphone, ouvrir l'un de ces liens, puis toucher *Importer* et *Installer* :
-   - **[Verbatim autonome](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522autonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%257D%2522%257D)**
-   - **[Verbatim avec Réserve](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522autonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Atrue%257D%2522%257D)**, puis [ajouter aussi Réserve](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Didyme33/reserve) : c'est elle qui télécharge et prête les modèles.
+   - **[Verbatim autonome](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522standalone%257Cautonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Afalse%257D%2522%257D)**
+   - **[Verbatim avec Réserve](https://apps.obtainium.imranr.dev/redirect?r=obtainium%3A%2F%2Fapp%2F%257B%2522id%2522%253A%2522com.didyme.verbatim%2522%252C%2522url%2522%253A%2522https%253A%252F%252Fgithub.com%252FDidyme33%252Fverbatim%2522%252C%2522author%2522%253A%2522Didyme33%2522%252C%2522name%2522%253A%2522Verbatim%2522%252C%2522additionalSettings%2522%253A%2522%257B%255C%2522apkFilterRegEx%255C%2522%253A%255C%2522standalone%257Cautonome%255C%2522%252C%255C%2522invertAPKFilter%255C%2522%253Atrue%257D%2522%257D)**, puis [ajouter aussi Réserve](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/Didyme33/reserve) : c'est elle qui télécharge et prête les modèles.
 
 Sans Obtainium : l'APK de la [dernière release](https://github.com/Didyme33/verbatim/releases/latest), à installer à la main (et à refaire à chaque version).
 L'APK est compilé pour les processeurs arm64 : c'est le cas de presque tous les téléphones Android depuis 2017.
@@ -132,7 +132,7 @@ Les versions antérieures au 20/12/2026 étaient signées avec une autre clé : 
 | 🌙 **Carnet de nuit** | Thème papier/encre clair, et son pendant sombre. |
 | 🇫🇷🇬🇧 **Français ou anglais** | L'interface est en français sur un téléphone en français, en anglais sinon ; l'un ou l'autre peut être imposé dans les réglages. |
 
-**11 langues** : français, anglais, espagnol, allemand, italien, portugais, polonais, tchèque, ukrainien, néerlandais, russe — en transcription, en traduction (toutes les paires) et en voix.
+**12 langues** : français, anglais, espagnol, allemand, italien, portugais, polonais, tchèque, slovaque, ukrainien, néerlandais, russe — en transcription, en traduction (toutes les paires) et en voix.
 
 ---
 
@@ -177,7 +177,7 @@ Android arrêtait aussi Verbatim chaque fois qu'il arrêtait Réserve en arrièr
 | Langue parlée (détectée) | Verbatim | Parakeet v3 transcrit sans qu'on lui donne la langue ; un classifieur de n-grammes de lettres (`assets/langid.txt`, 250 Ko) lit sa sortie, phrase par phrase ; Kroko de la langue en cours pour le texte en continu |
 | Traduction | [Bergamot](https://github.com/mozilla/translations) (Mozilla, natif) | Modèles Firefox Translations, pivot par l'anglais |
 | Traduction « précision max. » (option) | [llama.cpp](https://github.com/ggml-org/llama.cpp) | TranslateGemma 4B (Q4_K_M) |
-| Synthèse vocale | sherpa-onnx | Voix Piper (55 voix, 11 langues) |
+| Synthèse vocale | sherpa-onnx | Voix Piper (56 voix, 12 langues) |
 | Résumé | [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) (GPU ou CPU) | Gemma 4 E2B |
 
 Le catalogue complet (≈ 95 entrées, URL, tailles, empreintes) est généré par `bench-src/gen_catalog.py` dans `app/src/main/assets/catalog.json`.
@@ -190,7 +190,7 @@ Taux d'erreur de mots en français (FLEURS, 20 phrases) :
 |---|---|---|---|
 | **6,9 %** | 9,8 % | 12,2 % | 16,7 % |
 
-Langue parlée, sur la sortie réelle de Parakeet (30 phrases FLEURS par langue, 11 langues) : **326/330** phrases entières bien reconnues (Whisper tiny, qui écoute l'audio : 288/330) ; suites de phrases en 12 changements de langue : **72/72**.
+Langue parlée, sur la sortie réelle de Parakeet (30 phrases FLEURS par langue, 12 langues) : **351/360** phrases entières bien reconnues (Whisper tiny, qui écoute l'audio : 307/360) ; suites de phrases en 14 changements de langue, tchèque et slovaque côte à côte : **84/84**.
 
 Traduction (chrF moyen sur 110 paires, 100 phrases FLEURS) : **Bergamot 54,3** · Opus-MT 51,7 · NLLB 600M 51,7. Sur le Pixel, Parakeet transcrit environ **12× plus vite que le temps réel**.
 

@@ -60,7 +60,7 @@ class Llm(
         /** Noms anglais attendus par le gabarit de TranslateGemma (chat_template du GGUF). */
         val NAMES = mapOf(
             "fr" to "French", "en" to "English", "es" to "Spanish", "de" to "German", "it" to "Italian", "pt" to "Portuguese",
-            "nl" to "Dutch", "pl" to "Polish", "cs" to "Czech", "uk" to "Ukrainian", "ru" to "Russian",
+            "nl" to "Dutch", "pl" to "Polish", "cs" to "Czech", "sk" to "Slovak", "uk" to "Ukrainian", "ru" to "Russian",
         )
 
         /** Gabarit officiel, rendu à la main : llama.cpp ne sait pas exécuter le chat_template de TranslateGemma. */

@@ -5,7 +5,7 @@ import gzip, hashlib, json, os, re, urllib.parse, urllib.request
 
 EU5 = ["fr", "en", "de", "pl", "cs"]  # modèles du banc initial (écartés ou non mesurés ailleurs)
 # Les 11 langues de l'app (06/10/2026) ; Parakeet v3 couvre 25 langues européennes dont celles-ci.
-LANGS = ["fr", "en", "es", "de", "it", "pt", "nl", "pl", "cs", "uk", "ru"]
+LANGS = ["fr", "en", "es", "de", "it", "pt", "nl", "pl", "cs", "sk", "uk", "ru"]
 M = [
     # id, nom, moteur, repo, {rôle: fichier}, langues, langue forcée ?, streaming ?, note
     ("whisper-tiny", "Whisper tiny", "whisper", "csukuangfj/sherpa-onnx-whisper-tiny",
@@ -103,7 +103,7 @@ for pair in [f"{l}-en" for l in LANGS if l != "en"] + [f"en-{l}" for l in LANGS 
 # espeak-ng-data (phonémisation, 355 fichiers, 17 Mo) est commun à toutes les voix : entrée séparée.
 VOICES = {"fr": "fr_FR-siwis-medium", "en": "en_US-lessac-medium", "es": "es_ES-davefx-medium", "de": "de_DE-thorsten-medium",
           "it": "it_IT-paola-medium", "pt": "pt_BR-faber-medium", "nl": "nl_BE-nathalie-medium", "pl": "pl_PL-gosia-medium",
-          "cs": "cs_CZ-jirka-medium", "uk": "uk_UA-ukrainian_tts-medium", "ru": "ru_RU-irina-medium"}
+          "cs": "cs_CZ-jirka-medium", "sk": "sk_SK-lili-medium", "uk": "uk_UA-ukrainian_tts-medium", "ru": "ru_RU-irina-medium"}
 def hf_files(repo, wanted):
     t = tree(repo); files = []
     for role, path in wanted:
@@ -124,7 +124,7 @@ print(f"espeak-ng-data     {sum(f['size'] for f in files)/1e6:7.0f} Mo  {len(fil
 # les autres : `piper-<lang>-<nom>`. Nom affiché : « Siwis · France ».
 REGIONS = {"FR": "France", "US": "États-Unis", "GB": "Royaume-Uni", "ES": "Espagne", "MX": "Mexique", "DE": "Allemagne",
            "IT": "Italie", "BR": "Brésil", "PT": "Portugal", "BE": "Belgique", "NL": "Pays-Bas", "PL": "Pologne",
-           "CZ": "Tchéquie", "UA": "Ukraine", "RU": "Russie"}
+           "CZ": "Tchéquie", "SK": "Slovaquie", "UA": "Ukraine", "RU": "Russie"}
 voices = sorted({m["id"].removeprefix("csukuangfj/vits-piper-") for m in json.load(urllib.request.urlopen(
     "https://huggingface.co/api/models?author=csukuangfj&search=vits-piper&limit=1000"))
     if re.fullmatch(r"csukuangfj/vits-piper-[a-z]{2}_[A-Z]{2}-[a-z_]+-medium", m["id"])})

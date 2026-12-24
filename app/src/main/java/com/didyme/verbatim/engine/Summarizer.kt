@@ -104,6 +104,7 @@ class Summarizer(private val llm: ChatModel) {
             "nl" to listOf("Samenvatting", "Kernpunten", "Besluiten", "Actiepunten", "Titel", "Te doen", "Onderwerpen", "Overeenstemming en meningsverschillen", "Vervolgstappen"),
             "pl" to listOf("Podsumowanie", "Najważniejsze punkty", "Decyzje", "Zadania", "Tytuł", "Do zrobienia", "Tematy", "Zgodność i różnice zdań", "Dalsze kroki"),
             "cs" to listOf("Shrnutí", "Hlavní body", "Rozhodnutí", "Úkoly", "Název", "Udělat", "Témata", "Shody a neshody", "Další kroky"),
+            "sk" to listOf("Zhrnutie", "Hlavné body", "Rozhodnutia", "Úlohy", "Názov", "Urobiť", "Témy", "Zhody a nezhody", "Ďalšie kroky"),
             "uk" to listOf("Підсумок", "Ключові моменти", "Рішення", "Завдання", "Назва", "Зробити", "Теми", "Згода та розбіжності", "Подальші кроки"),
             "ru" to listOf("Краткое содержание", "Ключевые моменты", "Решения", "Задачи", "Название", "Сделать", "Темы", "Согласие и разногласия", "Дальнейшие шаги"),
         )

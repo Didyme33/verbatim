@@ -170,6 +170,7 @@
    "nl",
    "pl",
    "cs",
+   "sk",
    "uk",
    "ru"
   ],
@@ -843,6 +844,42 @@
   ]
  },
  {
+  "id": "bergamot-sk-en",
+  "name": "Bergamot SK\u2192EN",
+  "kind": "mt",
+  "engine": "bergamot",
+  "languages": [
+   "sk",
+   "en"
+  ],
+  "forcedLanguage": true,
+  "streaming": false,
+  "sizeBytes": 22862457,
+  "files": [
+   {
+    "role": "model",
+    "path": "model.sken.intgemm.alphas.bin",
+    "size": 17141051,
+    "sha256": "1686f94838ace314719e945606a09a66dafd40847dd3fd352ad3f7a969aac62f",
+    "url": "https://huggingface.co/manateelazycat/firefox-translations-93-pairs/resolve/32fd180b178abf56cb0ff01410ab23d470074966/sken/model.sken.intgemm.alphas.bin"
+   },
+   {
+    "role": "shortlist",
+    "path": "lex.50.50.sken.s2t.bin",
+    "size": 4913324,
+    "sha256": "18577a7ded6b9957c948f2a384683f7ce09def42336c8141eee7ba86b79e2c8e",
+    "url": "https://huggingface.co/manateelazycat/firefox-translations-93-pairs/resolve/32fd180b178abf56cb0ff01410ab23d470074966/sken/lex.50.50.sken.s2t.bin"
+   },
+   {
+    "role": "vocab",
+    "path": "vocab.sken.spm",
+    "size": 808082,
+    "sha256": "7d25655bd15f34d77db5d2cb96a51c7943c5528f37f83b677a09bb0ea4e4f59b",
+    "url": "https://huggingface.co/manateelazycat/firefox-translations-93-pairs/resolve/32fd180b178abf56cb0ff01410ab23d470074966/sken/vocab.sken.spm"
+   }
+  ]
+ },
+ {
   "id": "bergamot-uk-en",
   "name": "Bergamot UK\u2192EN",
   "kind": "mt",
@@ -1203,6 +1240,42 @@
   ]
  },
  {
+  "id": "bergamot-en-sk",
+  "name": "Bergamot EN\u2192SK",
+  "kind": "mt",
+  "engine": "bergamot",
+  "languages": [
+   "en",
+   "sk"
+  ],
+  "forcedLanguage": true,
+  "streaming": false,
+  "sizeBytes": 35727023,
+  "files": [
+   {
+    "role": "model",
+    "path": "model.ensk.intgemm.alphas.bin",
+    "size": 31561787,
+    "sha256": "e33af359fd58c8958104b1b74b3ea302800ccba2f125c1629e09d7f9dd9a3804",
+    "url": "https://huggingface.co/TiberiuCristianLeon/Bergamot/resolve/18008da9d2922dde09dae47f5fee71cac4253701/base-memory/ensk/model.ensk.intgemm.alphas.bin"
+   },
+   {
+    "role": "shortlist",
+    "path": "lex.50.50.ensk.s2t.bin",
+    "size": 3356348,
+    "sha256": "f3d1aec4ee5246d6a6ee5dc7ed4c6b18f6071c7baca69bf1344aef675b95515d",
+    "url": "https://huggingface.co/TiberiuCristianLeon/Bergamot/resolve/18008da9d2922dde09dae47f5fee71cac4253701/base-memory/ensk/lex.50.50.ensk.s2t.bin"
+   },
+   {
+    "role": "vocab",
+    "path": "vocab.ensk.spm",
+    "size": 808888,
+    "sha256": "cfa6a9e601d74686b117f041eb1ad9de94c34219110b67367d570a9e27026a46",
+    "url": "https://huggingface.co/TiberiuCristianLeon/Bergamot/resolve/18008da9d2922dde09dae47f5fee71cac4253701/base-memory/ensk/vocab.ensk.spm"
+   }
+  ]
+ },
+ {
   "id": "bergamot-en-uk",
   "name": "Bergamot EN\u2192UK",
   "kind": "mt",
@@ -1289,6 +1362,7 @@
    "nl",
    "pl",
    "cs",
+   "sk",
    "uk",
    "ru"
   ],
@@ -3812,6 +3886,34 @@
   ]
  },
  {
+  "id": "piper-sk",
+  "name": "Lili \u00b7 Slovaquie",
+  "kind": "tts",
+  "engine": "piper",
+  "languages": [
+   "sk"
+  ],
+  "forcedLanguage": true,
+  "streaming": false,
+  "sizeBytes": 63202361,
+  "files": [
+   {
+    "role": "model",
+    "path": "sk_SK-lili-medium.onnx",
+    "size": 63201421,
+    "sha256": "4184b6990b4cd832ed7889abbeaff217d96cb1eb168c29231168b0d8c4848993",
+    "url": "https://huggingface.co/csukuangfj/vits-piper-sk_SK-lili-medium/resolve/e24926b2960bdd9f471d40384adb33558b14e3b5/sk_SK-lili-medium.onnx"
+   },
+   {
+    "role": "tokens",
+    "path": "tokens.txt",
+    "size": 940,
+    "sha256": "ef3a7e4a8d1af0c9d4dc45aaae1a6242ebe24a7ed6f3d025a49eb29682784c6d",
+    "url": "https://huggingface.co/csukuangfj/vits-piper-sk_SK-lili-medium/resolve/e24926b2960bdd9f471d40384adb33558b14e3b5/tokens.txt"
+   }
+  ]
+ },
+ {
   "id": "piper-de-mls",
   "name": "Mls \u00b7 Allemagne",
   "kind": "tts",
@@ -5338,6 +5440,7 @@
    "nl",
    "pl",
    "cs",
+   "sk",
    "uk",
    "ru"
   ],
@@ -5369,6 +5472,7 @@
    "nl",
    "pl",
    "cs",
+   "sk",
    "uk",
    "ru"
   ],
@@ -5400,6 +5504,7 @@
    "nl",
    "pl",
    "cs",
+   "sk",
    "uk",
    "ru"
   ],
@@ -5431,6 +5536,7 @@
    "nl",
    "pl",
    "cs",
+   "sk",
    "uk",
    "ru"
   ],
@@ -5462,6 +5568,7 @@
    "nl",
    "pl",
    "cs",
+   "sk",
    "uk",
    "ru"
   ],
@@ -5493,6 +5600,7 @@
    "nl",
    "pl",
    "cs",
+   "sk",
    "uk",
    "ru"
   ],

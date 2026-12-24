@@ -33009,3 +33009,3004 @@ lds	7
 sha	7
 lne	7
 ii 	7
+@sk	424451
+o	11756
+a	11044
+e	10180
+n	7940
+i	7504
+t	6204
+r	6137
+s	5860
+v	5667
+k	4714
+l	4495
+d	4055
+p	3994
+m	3979
+u	3518
+a 	3502
+e 	2947
+c	2883
+h	2806
+j	2571
+z	2527
+ p	2502
+ s	2458
+á	2319
+b	2247
+o 	2202
+ v	2048
+y	2024
+ n	1762
+ a	1730
+st	1634
+i 	1529
+ov	1502
+to	1397
+í	1388
+u 	1376
+po	1327
+pr	1324
+na	1310
+ne	1299
+ie	1295
+ý	1291
+ž	1278
+č	1263
+ch	1250
+ú	1223
+ z	1213
+ k	1200
+é	1196
+y 	1156
+ m	1150
+ pr	1110
+v 	1089
+ko	1085
+en	1076
+ro	1048
+ t	1044
+š	1037
+m 	1005
+ po	991
+ o	974
+re	973
+ni	953
+al	950
+or	948
+an	931
+ d	903
+ia	891
+ť	876
+ na	872
+ra	863
+te	849
+ho	829
+é 	829
+om	826
+od	820
+h 	813
+va	807
+li	806
+ch 	777
+je	777
+ b	769
+ri	749
+le	744
+no	741
+ť 	735
+ti	733
+sa	723
+ed	721
+vo	715
+la	706
+os	706
+do	700
+ j	680
+ a 	674
+lo	662
+sk	653
+in	653
+aj	649
+ r	632
+mi	630
+ak	629
+na 	625
+ob	624
+ v 	623
+ve	619
+er	613
+ta	613
+ol	606
+ sa	605
+me	581
+sa 	579
+ú 	571
+j 	564
+et	561
+tr	553
+ej	552
+ľ	551
+bo	543
+es	526
+om 	519
+né	519
+ je	515
+de	512
+ad	511
+g	511
+ie 	509
+je 	500
+ci	499
+ná	492
+za	487
+kt	487
+as	482
+pre	472
+l 	468
+ne 	464
+ný	463
+at	462
+tor	457
+ h	447
+vi	435
+ka	431
+ok	429
+ýc	428
+ých	428
+il	426
+f	426
+í 	424
+ia 	423
+á 	423
+né 	418
+dn	418
+ov 	414
+ej 	413
+ý 	410
+k 	405
+av	405
+ do	403
+on	402
+li 	398
+vy	397
+ic	395
+mo	395
+kto	393
+ku	392
+že	388
+s 	388
+ho 	388
+ova	384
+nie	379
+ost	378
+am	378
+rá	376
+ ne	370
+a p	368
+el	364
+ c	364
+ma	359
+to 	359
+ou	355
+e s	353
+jú	352
+ za	351
+ce	350
+ar	349
+ô	349
+ u	348
+ st	347
+ot	343
+di	343
+ i	339
+is	334
+te 	330
+a v	328
+sp	327
+a s	327
+ek	324
+ č	323
+ kt	323
+ko 	323
+eb	322
+ ž	319
+ke	318
+že 	315
+it	311
+e p	309
+tu	309
+ l	306
+by	302
+ ro	299
+si	293
+ča	291
+sti	291
+uj	289
+mi 	288
+ky	285
+ ak	285
+d 	284
+ou 	284
+pri	283
+sta	283
+ac	281
+oz	281
+a n	280
+e v	279
+est	277
+ani	276
+oč	275
+ck	273
+ vy	272
+oc	271
+be	270
+jú 	268
+da	265
+ale	264
+ať	263
+ní	260
+pa	258
+so	255
+áv	255
+ to	254
+vn	254
+ať 	253
+z 	252
+ sp	252
+o s	251
+ bo	249
+vý	248
+ ob	248
+n 	248
+o p	246
+sl	246
+ši	244
+ži	244
+zn	243
+ku 	242
+oj	242
+ako	242
+ al	242
+ š	242
+van	241
+ým	241
+ó	239
+rí	238
+la 	238
+rov	238
+ti 	237
+kr	236
+em	236
+ ma	235
+e n	235
+oh	233
+ud	232
+ny	231
+ že	231
+lo 	231
+tn	228
+eni	225
+či	225
+sť	225
+ ve	224
+nu	223
+e a	222
+sú	221
+ky 	220
+nt	219
+se	219
+ajú	217
+ ko	216
+ sú	216
+lá	214
+op	213
+ f	212
+o v	211
+eľ	211
+ali	211
+by 	210
+bol	209
+ru	208
+ja	208
+nej	208
+str	208
+ác	207
+ď	207
+čn	207
+ez	205
+ mi	204
+pe	204
+tá	204
+ln	203
+kon	202
+red	201
+a a	201
+tv	201
+a z	200
+ebo	199
+r 	198
+nos	197
+zá	195
+sto	195
+št	193
+a m	192
+zo	191
+pod	191
+ me	190
+ký	190
+ ni	190
+ný 	189
+ s 	189
+éh	188
+ého	188
+y s	188
+ál	187
+hl	187
+az	187
+ od	186
+a k	186
+iť	185
+ick	185
+iť 	184
+čas	184
+mu	184
+ vo	183
+ré	183
+bu	182
+pl	181
+t 	180
+ár	180
+sv	180
+rn	180
+ny 	179
+ké	179
+ ná	179
+ož	178
+zi	177
+de 	175
+ec	175
+ast	173
+us	172
+eh	171
+ut	171
+ep	171
+nia	171
+ik	171
+ist	171
+ba	171
+ e	170
+dy	169
+nýc	167
+ sv	167
+ev	166
+dz	165
+e m	165
+ ho	165
+ka 	164
+ te	164
+čo	163
+dr	163
+ým 	163
+hr	162
+a t	162
+ur	162
+ád	161
+leb	161
+má	160
+sť 	160
+bo 	159
+dy 	158
+pi	157
+i p	157
+ ce	157
+e t	155
+ mo	155
+už	154
+al 	154
+och	154
+men	153
+nov	153
+vá	151
+ z 	151
+kov	150
+ ta	150
+tov	150
+kl	149
+bl	149
+prí	149
+cho	149
+ň	149
+vš	148
+tí	148
+ä	148
+ap	148
+u a	148
+val	148
+oré	147
+iv	147
+ha	146
+až	146
+pra	146
+hod	144
+ľa	144
+ká	144
+voj	143
+ in	143
+i s	143
+du	142
+át	142
+ab	142
+iek	142
+žn	141
+y a	141
+do 	141
+ns	141
+ež	141
+áci	141
+u p	140
+sú 	140
+ kr	140
+o n	140
+mie	140
+ zá	140
+ si	140
+pro	139
+uje	139
+tom	139
+e z	138
+ze	138
+ak 	138
+ete	138
+ ú	138
+ré 	138
+ul	137
+u s	137
+rok	136
+odn	136
+re 	136
+co	136
+ná 	136
+ci 	136
+ tr	135
+e o	135
+ž 	134
+rý	134
+im	134
+ by	134
+a d	134
+ím	134
+osť	134
+nú	134
+še	133
+ač	133
+olo	133
+ah	132
+ vý	132
+a o	132
+tro	132
+le 	132
+spo	132
+zv	131
+ste	131
+ove	130
+íc	130
+ le	130
+tie	130
+rie	129
+aj 	128
+ám	128
+ich	128
+nc	128
+iac	127
+rav	127
+vo 	127
+bi	126
+ty	126
+ ka	126
+i v	126
+naj	126
+ili	125
+tre	125
+br	125
+mô	124
+o a	124
+tk	124
+mn	123
+áva	123
+ent	123
+ujú	123
+dne	123
+id	121
+edn	121
+dl	120
+ g	120
+a j	120
+iu	119
+ké 	119
+o z	119
+od 	118
+v p	118
+ pa	117
+ aj	117
+ôž	117
+za 	117
+tý	117
+yt	117
+ami	117
+up	117
+u v	116
+ys	116
+ran	116
+ol 	116
+il 	115
+hu	115
+ mô	115
+môž	115
+v s	115
+va 	115
+ás	115
+ri 	115
+eho	114
+a b	114
+i n	114
+ ča	114
+stu	114
+ies	113
+án	113
+ív	113
+ št	113
+oro	113
+zd	112
+ ke	112
+i a	112
+ ch	112
+nd	111
+iu 	110
+ bu	110
+ be	110
+den	110
+mu 	110
+tvo	110
+oko	109
+ ľ	109
+šie	109
+roz	109
+nk	109
+ón	109
+alo	109
+lad	108
+jed	108
+y p	108
+o t	108
+len	107
+m p	107
+očn	107
+ným	107
+lu	106
+ no	106
+ o 	106
+ovn	106
+vé	106
+ vi	105
+eto	105
+rv	105
+tra	105
+rs	104
+vr	104
+ver	104
+ved	104
+o k	104
+kej	103
+oli	103
+tak	103
+kla	103
+ené	103
+kom	103
+veľ	103
+ní 	103
+e k	103
+pol	103
+mal	102
+nu 	102
+é s	102
+pov	102
+ate	102
+ vš	102
+ sk	102
+ se	102
+nsk	101
+era	101
+ovo	101
+ís	100
+ zo	100
+mer	100
+un	100
+svo	100
+dob	100
+po 	100
+sn	100
+x	99
+ zv	99
+e d	99
+ria	99
+c 	98
+ re	98
+odo	98
+si 	98
+ín	98
+ach	97
+ič	97
+ame	97
+úc	96
+o d	96
+o m	96
+zna	96
+i z	95
+dov	95
+ng	95
+oku	95
+rod	95
+ď 	95
+ ti	95
+če	94
+ly	94
+čo 	94
+ os	94
+au	94
+ený	94
+sku	93
+my	93
+dá	93
+ľu	93
+sko	93
+vie	92
+sob	92
+bud	92
+úr	92
+y n	92
+lne	92
+eč	91
+tú	91
+h s	91
+ ja	91
+iz	91
+ds	91
+ske	90
+ší	90
+adn	90
+eď	90
+orý	90
+vä	90
+áln	90
+ ab	89
+ta 	89
+ji	89
+um	89
+rob	89
+rm	88
+v r	88
+ša	88
+via	88
+fi	88
+w	88
+ sl	88
+čí	88
+h p	88
+vať	87
+é p	87
+a r	87
+pô	86
+y v	86
+cie	86
+e b	86
+ čo	86
+pu	86
+vor	86
+ori	86
+pot	85
+tan	85
+u k	85
+oho	85
+kra	85
+raj	85
+ina	85
+lov	84
+ene	84
+ty 	84
+ca	84
+ten	84
+ zn	84
+u n	83
+teľ	83
+jn	83
+ pl	83
+oje	83
+ím 	83
+gi	83
+i k	83
+néh	83
+m a	83
+ier	82
+fo	82
+o j	82
+ák	82
+ces	82
+vod	81
+ dr	81
+ry	81
+ de	81
+kýc	81
+nom	81
+o o	81
+ ľu	81
+ba 	81
+vl	80
+v a	80
+obl	80
+med	80
+por	80
+keď	80
+ern	80
+mes	79
+ový	79
+iad	79
+ťa	79
+pos	79
+bn	79
+vet	79
+las	79
+ekt	79
+é v	79
+eď 	79
+rt	78
+ ži	78
+ďa	78
+tic	78
+ok 	78
+ore	78
+stá	78
+stn	78
+ém	78
+hla	78
+iet	77
+ite	77
+rad	77
+e j	77
+poz	77
+m s	77
+stv	77
+hu 	76
+aby	76
+su	76
+lí	76
+m v	76
+me 	76
+v k	76
+ové	76
+poč	76
+cov	76
+ter	76
+ k 	75
+tav	75
+žia	75
+ádz	75
+er 	75
+dí	75
+dv	75
+nen	75
+ť s	75
+ret	75
+há	74
+h a	74
+ce 	74
+zm	74
+edo	74
+ík	73
+júc	73
+dom	73
+ren	73
+o b	73
+kú	73
+ska	72
+oľ	72
+ine	72
+ala	72
+ra 	72
+áro	72
+äč	72
+čš	72
+väč	72
+äčš	72
+ga	72
+tl	72
+ané	71
+dza	71
+ati	71
+ráv	71
+hov	71
+dos	71
+pom	71
+nn	71
+nam	71
+ii	71
+ii 	71
+tu 	71
+vz	70
+ele	70
+v t	70
+bez	70
+avi	70
+dno	70
+ má	70
+ť n	70
+zr	70
+hn	69
+jš	69
+u z	69
+uk	69
+oto	69
+tia	69
+ di	69
+nou	69
+en 	69
+vé 	69
+ju	69
+los	69
+he	69
+du 	68
+rsk	68
+vaj	68
+té	68
+i b	68
+omo	68
+sve	68
+ľa 	68
+vše	68
+sky	68
+tuj	68
+ľk	68
+tel	68
+ými	68
+ôs	67
+kol	67
+rd	67
+žu	67
+nem	67
+edz	67
+prá	67
+sia	66
+cia	66
+mno	66
+cký	66
+a c	66
+sm	66
+yc	66
+šet	66
+ola	66
+dia	66
+ský	65
+ť v	65
+sle	65
+nap	65
+ode	65
+uh	65
+rne	65
+ ok	65
+ade	65
+ľud	65
+j s	64
+ovi	64
+a u	64
+nut	64
+úč	64
+rí 	64
+ude	64
+ane	64
+lan	64
+din	64
+ení	64
+ad 	64
+slo	64
+eo	64
+ vl	63
+i o	63
+hád	63
+rej	63
+og	63
+gr	63
+ilo	63
+ tu	63
+nám	63
+ au	63
+iná	62
+h k	62
+spr	62
+čno	62
+mož	62
+jo	62
+mov	62
+mp	62
+iel	62
+ hr	62
+dp	62
+ych	62
+uv	62
+ské	62
+pad	62
+io	62
+i m	62
+rý 	62
+ôže	61
+eš	61
+ez 	61
+rýc	61
+é n	61
+ pe	61
+ub	61
+j k	61
+chá	61
+ďal	61
+ym	61
+ená	61
+res	61
+edi	61
+eu	61
+i t	61
+obr	61
+tup	61
+eko	61
+nes	61
+rc	61
+nú 	61
+ hl	61
+rom	60
+pôs	60
+ôso	60
+obi	60
+výc	60
+nik	60
+vu	60
+ží	60
+ú v	60
+v n	60
+let	60
+a h	60
+obe	60
+rg	60
+s p	60
+ť p	60
+m z	60
+ejš	59
+zí	59
+í s	59
+akt	59
+ tý	59
+ mn	59
+rat	59
+ge	59
+ek 	59
+ít	59
+eg	59
+rá 	59
+ ic	59
+oča	59
+iny	59
+ so	58
+ký 	58
+ví	58
+ex	58
+cké	58
+ir	58
+ľo	58
+ole	58
+nak	58
+lé	58
+m n	58
+čši	58
+pok	58
+as 	58
+ vä	58
+min	57
+žit	57
+žu 	57
+hra	57
+j p	57
+sy	57
+ ra	57
+eri	57
+cel	57
+ied	57
+hy	57
+nic	57
+a ž	57
+lie	56
+ vz	56
+ke 	56
+y z	56
+rac	56
+pon	56
+js	56
+ožn	56
+dal	56
+dzi	56
+íva	56
+ť a	56
+yk	56
+ý p	56
+šk	56
+ús	56
+nár	56
+lav	56
+ú p	56
+lia	56
+eck	56
+o r	56
+l v	55
+tív	55
+v z	55
+ež 	55
+m m	55
+nto	55
+krá	55
+hi	55
+aro	55
+é a	55
+aji	55
+zná	55
+aní	55
+ib	55
+and	55
+roč	55
+neh	54
+y m	54
+maj	54
+ú s	54
+i d	54
+ed 	54
+dí 	54
+tal	54
+čia	54
+e r	53
+ki	53
+ôžu	53
+zp	53
+rk	53
+vid	53
+tí 	53
+áz	53
+vy 	53
+má 	53
+čen	53
+iá	53
+toč	53
+aný	53
+trá	53
+odi	53
+é m	53
+raz	53
+eno	53
+etr	53
+ari	53
+ac 	52
+ada	52
+ca 	52
+ ď	52
+ ďa	52
+dk	52
+epo	52
+pou	52
+ris	52
+jin	52
+y o	52
+á s	52
+vys	52
+ zr	52
+ľ 	52
+ivo	52
+uto	52
+ li	52
+e i	52
+y k	51
+orí	51
+ry 	51
+ven	51
+pla	51
+lat	51
+ide	51
+út	51
+bla	51
+prv	51
+vom	51
+ozn	51
+die	51
+anc	51
+žd	51
+etk	51
+led	51
+ním	51
+ uv	51
+tri	50
+ách	50
+ža	50
+reb	50
+é z	50
+eda	50
+rát	50
+e h	50
+dné	50
+ouž	50
+pá	50
+my 	50
+eň	50
+nan	50
+ či	50
+tné	50
+avn	50
+u m	50
+ám 	49
+dok	49
+apr	49
+sí	49
+eli	49
+cen	49
+kým	49
+iat	49
+ dv	49
+uc	48
+h v	48
+a i	48
+íz	48
+iež	48
+otr	48
+obn	48
+žív	48
+tur	48
+m k	48
+k n	48
+nci	48
+zl	48
+elo	48
+dný	48
+ede	48
+úci	48
+túr	48
+ú n	48
+for	48
+ts	47
+čné	47
+no 	47
+rot	47
+orá	47
+ká 	47
+vol	47
+ust	47
+fe	47
+ros	47
+u o	47
+h m	47
+ero	46
+odu	46
+spô	46
+ích	46
+kv	46
+dc	46
+noh	46
+ric	46
+ľn	46
+ň 	46
+kéh	46
+í p	46
+dô	46
+ože	46
+l s	46
+b 	46
+čný	46
+mor	46
+úd	46
+ lo	46
+íci	46
+v m	46
+ už	45
+ vá	45
+oti	45
+ fo	45
+ome	45
+af	45
+u t	45
+uží	45
+ino	45
+o h	45
+gu	45
+zem	45
+fr	45
+jaz	45
+vne	45
+vša	45
+ró	45
+loč	45
+vlá	45
+fa	45
+nep	45
+ťo	45
+orm	45
+km	45
+ech	45
+v o	45
+áž	44
+zu	44
+jm	44
+ vr	44
+jne	44
+žno	44
+dru	44
+ruh	44
+sc	44
+lu 	44
+vat	44
+eme	44
+šp	44
+eti	44
+zák	44
+u b	44
+ín 	44
+tne	44
+a č	43
+pn	43
+tar	43
+ník	43
+ote	43
+ela	43
+sie	43
+eľo	43
+odp	43
+ ba	43
+ op	43
+ sm	43
+yp	43
+el 	43
+da 	43
+šak	43
+šin	43
+zk	43
+ňa	43
+ľad	43
+oči	43
+sen	43
+jeh	43
+ato	43
+daj	43
+sov	42
+j v	42
+es 	42
+chl	42
+ado	42
+ano	42
+á p	42
+ da	42
+ru 	42
+vna	42
+ió	42
+bra	42
+tát	42
+zač	42
+ ju	42
+yť	42
+byť	42
+yť 	42
+xi	42
+vis	42
+ or	42
+áp	42
+ajn	42
+mí	42
+ ri	42
+met	42
+lš	41
+alš	41
+ere	41
+par	41
+koľ	41
+eľa	41
+ an	41
+orn	41
+ľov	41
+hor	41
+dpo	41
+ila	41
+šo	41
+vov	41
+ šp	41
+ mu	41
+kou	41
+ona	41
+sťo	41
+m o	41
+mil	41
+ zd	41
+náv	41
+k a	41
+lý	40
+už 	40
+inu	40
+ pô	40
+yn	40
+zy	40
+y b	40
+kn	40
+l p	40
+vs	40
+oby	40
+žen	40
+zaj	40
+am 	40
+m d	40
+yš	40
+p 	40
+ip	40
+nás	40
+ave	40
+ dô	40
+k s	40
+go	40
+lt	40
+ír	40
+nil	40
+yh	40
+ve 	40
+jt	39
+ýv	39
+h d	39
+edy	39
+iko	39
+moc	39
+sla	39
+zos	39
+rán	39
+dol	39
+ión	39
+áto	39
+dú	39
+úp	39
+o č	39
+tým	39
+nf	39
+níc	39
+ing	39
+lit	39
+zvy	39
+ť d	38
+ľm	38
+ľmi	38
+ us	38
+zer	38
+té 	38
+bež	38
+gra	38
+hrá	38
+ij	38
+u d	38
+g 	38
+toh	38
+roc	38
+h r	38
+yv	38
+ zm	38
+tó	38
+ová	38
+nad	38
+cu	38
+kam	38
+udí	38
+eľk	38
+dst	38
+á a	38
+o i	38
+ dn	38
+e u	38
+lád	38
+kd	38
+aut	38
+e č	38
+ni 	38
+óp	38
+zen	38
+ril	37
+jši	37
+a l	37
+eľm	37
+aci	37
+ va	37
+áj	37
+tá 	37
+e ž	37
+zor	37
+úča	37
+aso	37
+poj	37
+avo	37
+eds	37
+ý s	37
+h z	37
+sil	37
+ťou	37
+mus	37
+tat	37
+zal	37
+iam	37
+ ar	36
+esi	36
+vek	36
+uch	36
+vk	36
+ ku	36
+pä	36
+ezp	36
+chr	36
+ežn	36
+šte	36
+v b	36
+dan	36
+j n	36
+ras	36
+uč	36
+jen	36
+vyš	36
+eň 	36
+on 	36
+hli	36
+ čí	36
+o š	36
+ont	36
+obo	36
+vin	36
+cn	36
+vu 	36
+vý 	36
+ť o	36
+s v	36
+o l	36
+o c	36
+l n	36
+of	36
+nč	36
+neb	36
+čin	36
+nez	36
+yst	36
+iš	36
+či 	36
+tsk	35
+cha	35
+tej	35
+det	35
+tin	35
+dní	35
+ ex	35
+ly 	35
+žne	35
+é o	35
+atí	35
+okr	35
+sne	35
+zne	35
+ú z	35
+ôr	35
+vá 	35
+lom	35
+moh	35
+jv	35
+del	35
+lek	35
+kul	35
+adu	35
+duj	35
+é d	35
+ini	35
+i h	35
+ll	35
+oci	35
+tky	35
+m j	35
+dop	35
+aľ	35
+eta	35
+man	35
+žs	35
+íp	35
+tla	35
+ag	35
+hlo	35
+rú	34
+áš	34
+asi	34
+ú d	34
+or 	34
+ as	34
+ava	34
+ečn	34
+tok	34
+rit	34
+uš	34
+em 	34
+uri	34
+omi	34
+oš	34
+kan	34
+kyt	34
+ý n	34
+ažd	34
+ohl	34
+ ci	34
+ajv	34
+oda	34
+hý	34
+zi 	34
+ sn	34
+aco	34
+eve	34
+tný	34
+vej	34
+tál	34
+rmá	33
+ rý	33
+lep	33
+ice	33
+ýva	33
+ciu	33
+týc	33
+peč	33
+ br	33
+jej	33
+jsk	33
+m t	33
+h o	33
+sme	33
+ňo	33
+atk	33
+mb	33
+dá 	33
+ľko	33
+iál	33
+per	33
+cii	33
+omu	33
+ fi	33
+ápa	33
+ w	33
+í v	33
+esk	33
+uži	33
+vyt	33
+ans	33
+yr	33
+ant	33
+žné	33
+not	33
+ií	33
+ber	33
+ií 	33
+cke	33
+ď s	33
+tva	33
+úz	33
+ríp	33
+k p	32
+ ru	32
+j a	32
+chu	32
+bil	32
+šíc	32
+všt	32
+h t	32
+rez	32
+úce	32
+byt	32
+pop	32
+opr	32
+ ha	32
+ško	32
+ zl	32
+živ	32
+pec	32
+ávn	32
+ju 	32
+et 	32
+eur	32
+ito	32
+ú o	32
+ um	32
+ór	32
+očí	32
+ hi	32
+ôl	32
+iti	32
+inf	32
+liv	32
+vil	32
+dra	32
+u j	32
+m h	32
+so 	32
+vné	32
+ody	31
+ále	31
+ zí	31
+zís	31
+ísk	31
+kal	31
+nš	31
+aš	31
+mys	31
+čom	31
+ner	31
+rál	31
+ am	31
+m ž	31
+ sc	31
+kô	31
+mat	31
+ú t	31
+onc	31
+kup	31
+edk	31
+l z	31
+úk	31
+kaž	31
+čk	31
+oce	31
+šl	31
+niu	31
+rak	31
+ult	31
+osk	31
+org	31
+v j	31
+e l	31
+tko	31
+lin	31
+ono	31
+bj	31
+obj	31
+isk	31
+vyh	31
+eť	31
+ ib	31
+iba	31
+ ur	31
+šn	31
+y t	31
+ôv	31
+ý m	30
+ozo	30
+rž	30
+ ze	30
+nav	30
+nác	30
+v d	30
+ht	30
+ oc	30
+ang	30
+ai	30
+spe	30
+isl	30
+asn	30
+ady	30
+nyc	30
+ciá	30
+štá	30
+ fr	30
+ť k	30
+hos	30
+ákl	30
+til	30
+oji	30
+iar	30
+olu	30
+exi	30
+gan	30
+yb	30
+ebe	30
+nte	30
+net	30
+aké	30
+hop	30
+az 	30
+ kv	30
+ps	30
+hol	30
+k v	30
+uvi	30
+enc	30
+ dá	30
+atn	30
+áh	30
+th	30
+adi	30
+poc	30
+stí	30
+rch	30
+blé	30
+lém	30
+ma 	30
+l ž	29
+zo 	29
+ysl	29
+j d	29
+ť m	29
+ked	29
+a f	29
+á k	29
+z n	29
+ig	29
+asť	29
+rô	29
+ôz	29
+plá	29
+nač	29
+ú a	29
+tam	29
+vný	29
+ bi	29
+ana	29
+e c	29
+ben	29
+dli	29
+ šk	29
+ien	29
+ct	29
+dil	29
+uni	29
+rep	29
+ávi	29
+be 	29
+á v	29
+pan	29
+ť z	29
+ý z	29
+záp	29
+o u	29
+ gr	29
+ntr	29
+ bl	29
+mál	29
+d s	29
+ až	29
+až 	29
+hľ	29
+hľa	29
+ eu	29
+róp	29
+ôvo	29
+ pi	28
+hnu	28
+lú	28
+čov	28
+ ľa	28
+drž	28
+oži	28
+žil	28
+h n	28
+kti	28
+erv	28
+zpe	28
+ea	28
+íl	28
+ ge	28
+ieb	28
+í n	28
+pul	28
+j r	28
+kôr	28
+bod	28
+pt	28
+eži	28
+fra	28
+ih	28
+osl	28
+i j	28
+poh	28
+ôr 	28
+ sy	28
+zh	28
+rev	28
+udi	28
+ume	28
+d n	28
+tvr	28
+záv	28
+d p	28
+y j	28
+im 	28
+ kd	28
+kde	28
+pen	28
+skú	28
+čne	28
+amo	28
+nas	28
+nož	28
+iaľ	28
+ ot	28
+ned	28
+mác	28
+tož	28
+ožs	28
+žst	28
+dlo	28
+uró	28
+m b	28
+pat	27
+uti	27
+zov	27
+ulá	27
+lár	27
+žk	27
+rč	27
+rič	27
+wa	27
+erá	27
+der	27
+lh	27
+nev	27
+sch	27
+vno	27
+rôz	27
+ôzn	27
+dáv	27
+šia	27
+dm	27
+ší 	27
+rác	27
+yz	27
+o ž	27
+skô	27
+ivi	27
+yto	27
+se 	27
+itu	27
+lož	27
+ér	27
+oľk	27
+kú 	27
+xis	27
+pas	27
+ému	27
+í a	27
+e š	27
+som	27
+mr	27
+ívn	27
+pln	27
+oso	27
+vyk	27
+sté	27
+úť	27
+vla	27
+táv	27
+rek	27
+epr	27
+dvo	27
+zdr	27
+atr	26
+m r	26
+zas	26
+pš	26
+lej	26
+epš	26
+bá	26
+z t	26
+ajm	26
+naz	26
+bs	26
+ara	26
+úra	26
+rís	26
+bne	26
+yž	26
+sy 	26
+ebn	26
+ rô	26
+áme	26
+ at	26
+emi	26
+ort	26
+hy 	26
+gic	26
+i ž	26
+ fa	26
+niz	26
+otn	26
+ard	26
+ fe	26
+udú	26
+are	26
+s n	26
+int	26
+véh	26
+sev	26
+rel	26
+ači	26
+iká	26
+dis	26
+v v	26
+u r	26
+dsk	26
+u h	26
+tev	26
+nal	26
+azy	26
+ens	26
+har	26
+ram	26
+kut	26
+iln	26
+a ú	26
+ípa	26
+jav	26
+vní	26
+nul	25
+viť	25
+ao	25
+eze	25
+su 	25
+ičo	25
+rz	25
+l d	25
+vd	25
+jší	25
+hro	25
+oma	25
+áno	25
+zni	25
+nič	25
+nde	25
+árn	25
+oru	25
+ť b	25
+ral	25
+m č	25
+py	25
+kc	25
+ tv	25
+eľn	25
+pin	25
+zb	25
+lod	25
+mať	25
+dú 	25
+eci	25
+dľ	25
+o f	25
+dľa	25
+eku	25
+ef	25
+log	25
+cká	25
+nút	25
+us 	25
+bli	25
+óri	25
+dro	25
+tať	25
+vot	25
+dze	25
+ltú	25
+áč	25
+l a	25
+omn	25
+onk	25
+st 	25
+ytv	25
+i u	25
+var	25
+ian	25
+ss	25
+yč	25
+vyč	25
+azn	25
+rec	25
+ý d	25
+izá	25
+uď	25
+ase	25
+lás	25
+čiť	25
+edl	25
+les	25
+odl	25
+čaj	25
+z p	25
+čl	24
+ čl	24
+han	24
+iah	24
+rin	24
+äť	24
+päť	24
+lác	24
+lší	24
+hto	24
+čil	24
+dni	24
+é k	24
+hé	24
+erz	24
+dep	24
+ dl	24
+an 	24
+v h	24
+ema	24
+tot	24
+egi	24
+ruk	24
+ng 	24
+ kl	24
+kre	24
+vým	24
+oo	24
+ču	24
+nac	24
+ oz	24
+ply	24
+zme	24
+lió	24
+ ús	24
+é b	24
+zam	24
+oju	24
+tiv	24
+koc	24
+ctv	24
+zat	24
+dar	24
+i r	24
+rga	24
+a g	24
+ýs	24
+výs	24
+ers	24
+ym 	24
+if	24
+íst	24
+áko	24
+sh	24
+nti	24
+avu	24
+aľ 	24
+tli	24
+ojn	24
+cií	24
+í k	24
+lk	24
+cic	24
+zác	24
+san	24
+k t	24
+s m	24
+a š	24
+ind	24
+beh	23
+iný	23
+nz	23
+čan	23
+ úr	23
+ýk	23
+zvi	23
+kaj	23
+ogr	23
+jd	23
+ovs	23
+avd	23
+dlh	23
+mpi	23
+eny	23
+evy	23
+opu	23
+ňu	23
+kod	23
+ ov	23
+obu	23
+ý v	23
+rip	23
+jí	23
+odľ	23
+fin	23
+uá	23
+íte	23
+ls	23
+i c	23
+etn	23
+lik	23
+úš	23
+noc	23
+reg	23
+nce	23
+tes	23
+rám	23
+apo	23
+e e	23
+núť	23
+úť 	23
+ieť	23
+ína	23
+hlá	23
+cez	23
+ýb	23
+tec	23
+ja 	23
+á n	23
+ ud	23
+oba	23
+nky	23
+ su	23
+rík	23
+ačn	23
+dý	22
+át 	22
+tru	22
+äť 	22
+íko	22
+kro	22
+úto	22
+bri	22
+vsk	22
+í o	22
+bie	22
+é t	22
+dnu	22
+súč	22
+neu	22
+ť t	22
+z k	22
+ena	22
+ača	22
+tik	22
+sed	22
+ika	22
+ora	22
+kaz	22
+ha 	22
+ogi	22
+vit	22
+adl	22
+áľ	22
+ráľ	22
+slu	22
+imá	22
+ktí	22
+mä	22
+zah	22
+ízk	22
+ú m	22
+ét	22
+tém	22
+ňa 	22
+ára	22
+ity	22
+láv	22
+cí	22
+ät	22
+kme	22
+zás	22
+dla	22
+j z	22
+yko	22
+bné	22
+d v	22
+ším	22
+aka	22
+íkl	22
+vzd	21
+duc	21
+ýr	21
+zy 	21
+ľah	21
+nim	21
+dav	21
+bov	21
+des	21
+ ví	21
+ťaž	21
+ úč	21
+vde	21
+lic	21
+cko	21
+oly	21
+ojo	21
+zs	21
+á m	21
+evn	21
+his	21
+opi	21
+rdi	21
+py 	21
+zdi	21
+iku	21
+e f	21
+zó	21
+iž	21
+kos	21
+avy	21
+ zi	21
+stú	21
+rol	21
+roj	21
+ la	21
+aná	21
+tit	21
+vrd	21
+izm	21
+nym	21
+s a	21
+sam	21
+s t	21
+ahu	21
+žo	21
+usí	21
+tím	21
+nfo	21
+hoc	21
+ km	21
+c a	21
+s o	21
+omá	21
+plo	21
+tý 	21
+nka	21
+pí	21
+ms	21
+imo	21
+urč	21
+sťa	21
+eva	21
+ž p	21
+ is	21
+óno	21
+ieč	21
+yča	21
+orú	20
+avš	20
+rem	20
+iev	20
+á t	20
+ow	20
+bor	20
+sun	20
+n a	20
+aký	20
+aži	20
+eru	20
+n s	20
+ý o	20
+bm	20
+obm	20
+j č	20
+upi	20
+rné	20
+ytu	20
+ un	20
+ý a	20
+čal	20
+onú	20
+núk	20
+úka	20
+šta	20
+čín	20
+iou	20
+adr	20
+hot	20
+otv	20
+ope	20
+íš	20
+mot	20
+í m	20
+blí	20
+rať	20
+ial	20
+važ	20
+cky	20
+kor	20
+vc	20
+ tí	20
+vô	20
+ajt	20
+opn	20
+i i	20
+aho	20
+n k	20
+mo 	20
+sys	20
+tku	20
+ons	20
+bí	20
+cú	20
+rid	20
+lný	20
+ my	20
+mé	20
+k m	20
+tác	20
+šť	20
+ajs	20
+stl	20
+vrá	20
+ečo	20
+arm	19
+ády	19
+lý 	19
+nál	19
+áns	19
+jto	19
+ť r	19
+víz	19
+cht	19
+anu	19
+hé 	19
+ark	19
+o e	19
+div	19
+zab	19
+lok	19
+gl	19
+bd	19
+ĺ	19
+ ol	19
+lym	19
+ymp	19
+ijs	19
+rvý	19
+cou	19
+bme	19
+é r	19
+voľ	19
+lán	19
+ pá	19
+ ty	19
+ozd	19
+j m	19
+v š	19
+uve	19
+h b	19
+tiť	19
+h š	19
+ňov	19
+oni	19
+ec 	19
+rež	19
+we	19
+ id	19
+ im	19
+zra	19
+é l	19
+nta	19
+bit	19
+uz	19
+u u	19
+rb	19
+bec	19
+emo	19
+štr	19
+eb 	19
+hom	19
+ť i	19
+oha	19
+č 	19
+čít	19
+u i	19
+žov	19
+nt 	19
+jom	19
+zko	19
+l t	19
+ion	19
+y u	19
+edu	19
+ďo	19
+eť 	19
+lež	19
+vrc	19
+mim	19
+ncú	19
+cúz	19
+oj 	19
+rh	19
+é h	19
+ávš	19
+mar	19
+pal	19
+liz	19
+bre	19
+m u	19
+jte	19
+šen	19
+lm	19
+šou	19
+jet	19
+úsp	19
+zyk	19
+kús	19
+l k	18
+voz	18
+pši	18
+ors	18
+vky	18
+r v	18
+náj	18
+atá	18
+idl	18
+fot	18
+raf	18
+ešt	18
+ive	18
+obd	18
+jat	18
+typ	18
+ňuj	18
+kci	18
+óny	18
+esa	18
+t v	18
+ata	18
+mos	18
+rzi	18
+šiu	18
+odá	18
+árs	18
+juž	18
+užn	18
+k o	18
+áb	18
+i š	18
+ún	18
+nne	18
+dič	18
+k z	18
+imi	18
+ lí	18
+seb	18
+nca	18
+vú	18
+íta	18
+vú 	18
+bu 	18
+sah	18
+vuj	18
+hal	18
+upn	18
+zón	18
+tm	18
+emn	18
+nku	18
+z d	18
+tis	18
+výr	18
+zin	18
+akm	18
+ndi	18
+áti	18
+gá	18
+ť ž	18
+zar	18
+á z	18
+hc	18
+chc	18
+ama	18
+mt	18
+vst	18
+edc	18
+é j	18
+oa	18
+dň	18
+nor	18
+áte	18
+i l	18
+esť	18
+ačo	18
+í b	18
+pob	18
+eká	18
+kár	18
+h j	18
+chy	18
+pôv	18
+kum	18
+biť	17
+ahn	17
+lny	17
+jak	17
+art	17
+t a	17
+ejt	17
+pož	17
+zý	17
+ici	17
+zýv	17
+ú k	17
+lá 	17
+gen	17
+káv	17
+uho	17
+dh	17
+ond	17
+mis	17
+isi	17
+uči	17
+d d	17
+bal	17
+čuj	17
+ oh	17
+tem	17
+šš	17
+sať	17
+yšš	17
+enn	17
+n z	17
+lsk	17
+inn	17
+vyp	17
+áli	17
+zit	17
+com	17
+epu	17
+uli	17
+ehu	17
+íct	17
+bom	17
+čí 	17
+mom	17
+nák	17
+he 	17
+nat	17
+h h	17
+riť	17
+s b	17
+kvô	17
+vôl	17
+ôli	17
+štv	17
+kop	17
+ rá	17
+ank	17
+bný	17
+sad	17
+hce	17
+idi	17
+zvo	17
+tek	17
+vi 	17
+mec	17
+vny	17
+ánk	17
+oká	17
+lné	17
+ičn	17
+liš	17
+s j	17
+her	17
+štu	17
+tud	17
+ľom	17
+psk	17
+ruš	17
+orc	17
+bv	17
+obv	17
+niť	17
+n n	17
+áni	17
+ uč	17
+ mí	17
+lil	17
+váž	16
+náš	16
+r a	16
+kar	16
+vád	16
+tep	16
+vra	16
+jme	16
+rvá	16
+obs	16
+u ž	16
+ejn	16
+eke	16
+ál 	16
+r p	16
+j o	16
+bdo	16
+bk	16
+še 	16
+jov	16
+u l	16
+pev	16
+ú r	16
+opa	16
+ory	16
+nko	16
+ť c	16
+lé 	16
+nný	16
+up 	16
+azd	16
+ieh	16
+vt	16
+rna	16
+tou	16
+ísl	16
+zho	16
+lob	16
+r n	16
+tký	16
+luž	16
+čer	16
+s z	16
+a e	16
+mát	16
+tno	16
+š 	16
+isí	16
+bro	16
+oľn	16
+nať	16
+kať	16
+v e	16
+íj	16
+vnú	16
+ifi	16
+ipo	16
+eja	16
+ité	16
+skl	16
+íž	16
+naž	16
+ozh	16
+ámo	16
+rvo	16
+km 	16
+kác	16
+aze	16
+ton	16
+ ut	16
+ý j	16
+dva	16
+y d	16
+ásl	16
+úpi	16
+um 	16
+vyb	16
+oze	16
+rač	16
+ľuď	16
+bou	16
+oná	16
+súd	16
+eln	16
+msk	16
+ota	16
+zsk	16
+ee	16
+rea	16
+v l	16
+cio	16
+émy	16
+ vn	16
+výb	16
+nda	16
+zap	16
+én	16
+ co	16
+óps	16
+čit	16
+in 	16
+ás 	16
+n p	16
+ý t	16
+alý	16
+ž n	16
+che	16
+opl	16
+rop	16
+k d	16
+mto	16
+rst	16
+enk	16
+usk	15
+eka	15
+s s	15
+spä	15
+enš	15
+azý	15
+vám	15
+l o	15
+j b	15
+ľv	15
+t n	15
+jde	15
+udo	15
+pij	15
+ť j	15
+osp	15
+leg	15
+á o	15
+vyž	15
+osi	15
+olí	15
+ská	15
+fu	15
+nád	15
+zri	15
+zlo	15
+aja	15
+upo	15
+lši	15
+ue	15
+špe	15
+äz	15
+väz	15
+šlo	15
+edp	15
+čís	15
+túp	15
+ita	15
+ en	15
+žet	15
+r s	15
+ozv	15
+trv	15
+rva	15
+žb	15
+vos	15
+okú	15
+rp	15
+eob	15
+zmu	15
+cim	15
+sel	15
+kré	15
+ay	15
+ we	15
+lon	15
+jek	15
+rib	15
+ibl	15
+all	15
+vyr	15
+nin	15
+koj	15
+vzn	15
+itá	15
+á d	15
+apa	15
+z v	15
+e ú	15
+aká	15
+akc	15
+í z	15
+fik	15
+emu	15
+onč	15
+zum	15
+ťah	15
+fic	15
+izo	15
+áve	15
+ozí	15
+zíc	15
+ŕ	15
+ohr	15
+pís	15
+mit	15
+ém 	15
+yža	15
+žad	15
+iez	15
+ ki	15
+eso	15
+bav	15
+pic	15
+i č	15
+lič	15
+ ši	15
+iro	15
+úv	15
+bja	15
+jh	15
+jho	15
+ulo	15
+neč	15
+jvä	15
+boh	15
+etl	15
+d a	15
+fó	15
+lef	15
+fón	15
+stó	15
+ári	15
+šťa	15
+obí	15
+dmi	15
+jap	15
+ofi	15
+ars	15
+rog	15
+l m	15
+j c	15
+ieľ	15
+ešn	15
+hv	15
+dve	15
+uja	15
+itý	15
+pil	14
+rus	14
+ša 	14
+i ľ	14
+oja	14
+mk	14
+rži	14
+usa	14
+ádo	14
+asu	14
+ jo	14
+oľv	14
+ľve	14
+bc	14
+obc	14
+mod	14
+odí	14
+náz	14
+výk	14
+ro 	14
+gn	14
+zid	14
+vp	14
+ fu	14
+lyn	14
+óm	14
+ety	14
+ept	14
+n v	14
+edá	14
+z o	14
+aku	14
+ždý	14
+ód	14
+ af	14
+íli	14
+doš	14
+ošl	14
+oče	14
+ica	14
+erg	14
+sty	14
+úse	14
+pc	14
+kyc	14
+tt	14
+ráž	14
+inú	14
+ýz	14
+niv	14
+výz	14
+fl	14
+osa	14
+ oč	14
+nkr	14
+rét	14
+étn	14
+ace	14
+umo	14
+kva	14
+nis	14
+vou	14
+sna	14
+esn	14
+mon	14
+t j	14
+utá	14
+byv	14
+yva	14
+voc	14
+utn	14
+šty	14
+tyr	14
+íro	14
+u č	14
+ úp	14
+áka	14
+abe	14
+geo	14
+x 	14
+ go	14
+the	14
+umi	14
+líz	14
+tny	14
+ff	14
+ý r	14
+top	14
+a ľ	14
+ľký	14
+apl	14
+áse	14
+dôl	14
+ôle	14
+ísa	14
+lot	14
+úzs	14
+acu	14
+rči	14
+slá	14
+s k	14
+lač	14
+kat	14
+tnú	14
+nec	14
+ure	14
+žný	14
+inc	14
+fil	14
+mné	14
+vam	14
+lko	14
+nst	14
+ríl	14
+kó	14
+lak	14
+s r	14
+čak	14
+vec	14
+odm	14
+eá	14
+ he	14
+ hu	14
+hš	13
+db	13
+ž v	13
+odr	13
+onu	13
+zao	13
+evo	13
+o ú	13
+oky	13
+ ť	13
+ ťa	13
+ely	13
+ú b	13
+ahr	13
+ eš	13
+sá	13
+hk	13
+ohn	13
+ út	13
+bch	13
+rný	13
+uše	13
+boj	13
+ey	13
+c p	13
+doh	13
+án 	13
+aču	13
+moz	13
+y l	13
+vpl	13
+unk	13
+d z	13
+emb	13
+kav	13
+šši	13
+ľs	13
+dĺ	13
+ĺž	13
+úst	13
+dĺž	13
+bú	13
+ľú	13
+úb	13
+špo	13
+rt 	13
+t p	13
