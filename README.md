@@ -56,6 +56,7 @@ Versions older than 20 December 2026 were signed with another key: uninstall suc
 | 🔁 **Review** | Synchronized playback (the word you hear is underlined), text correction, full-text search across the whole library. |
 | 🌍 **Translate** | Live (split screen original / translation) or afterwards; Original · Translation · Side by side views; Bergamot translates at once, then **Gemma**, if installed, takes over sentence by sentence (on the Tensor G6 of a Pixel 11 when possible); *Stop* keeps what is done. Optional “maximum accuracy” retranslation. |
 | 🗣️ **Converse** | One tap from the home screen, next to Record. Face-to-face mode: each person has their own mic and language, and the translation is read aloud. When you close it, you choose whether to keep the text in the library (voices are never recorded). Three engines can translate, and you can switch during the conversation, for instance when a sentence was not understood: the last one is then translated again. **Gemma on the Tensor G6** (Pixel 11) answers fast, **TranslateGemma** is made for translation but slower, **Bergamot** is the lightest. The first two avoid the detour through English, and use about 1.3 and 2.5 GB of memory. |
+| 💬 **Caption the phone** | The sound of a video, a podcast or a game, written over the app you are using, in the spoken language (detected or chosen) and, if you like, translated below in larger type. One tap on the captions changes the languages or the size, pauses or stops; drag them to move them. Position, font, size, color, background and number of lines are in the settings; a Quick Settings tile starts them. Nothing is recorded. |
 | 📝 **Summarize** | Structured summary of a meeting, a voice note or a conversation, on the **Tensor G6** of a Pixel 11, otherwise on the phone's **GPU** or CPU, your choice. |
 | 🌙 **Night notebook** | Light paper-and-ink theme, and its dark counterpart. |
 | 🇬🇧🇫🇷 **English or French** | The interface is in French on a phone set to French, in English otherwise; either can be forced in the settings. |
@@ -75,6 +76,10 @@ Versions older than 20 December 2026 were signed with another key: uninstall suc
   `app/src/autonome/`, absent from the version with Réserve. If Réserve is installed, the
   standalone version goes through it for new models.
 - **No Google service, no telemetry**, no SDK that calls the network.
+- **Captions** need two authorizations from Android: sharing what the phone plays, asked every time, and
+  displaying over other apps. Android words the first one as recording the screen; Verbatim only takes the
+  sound, never the image, and keeps neither the sound nor the text. Android does not lend the sound of
+  calls, nor of apps that forbid it (Chrome does).
 - Models install on demand, language by language, from the *Languages* screen. Nothing downloads
   without your consent.
 
@@ -128,6 +133,7 @@ Les versions antérieures au 20/12/2026 étaient signées avec une autre clé : 
 | 🔁 **Relire** | Lecture synchronisée (le mot entendu est souligné), correction du texte, recherche plein texte dans toute la bibliothèque. |
 | 🌍 **Traduire** | En direct (écran partagé original / traduction) ou après coup ; vues Original · Traduction · Côte à côte ; Bergamot traduit tout de suite, puis **Gemma**, s'il est installé, reprend phrase par phrase (sur le Tensor G6 d'un Pixel 11 si possible) ; *Arrêter* garde ce qui est fait. Retraduction « précision maximale » en option. |
 | 🗣️ **Converser** | Un appui depuis l'accueil, à côté d'Enregistrer. Mode face à face : chacun son micro, sa langue, et la traduction lue à voix haute. En fermant, vous choisissez de garder ou non le texte dans la bibliothèque (les voix ne sont jamais enregistrées). Trois moteurs peuvent traduire, et l'on en change pendant la conversation, par exemple quand une phrase n'a pas été comprise : la dernière est alors reprise. **Gemma sur le Tensor G6** (Pixel 11) répond vite, **TranslateGemma** est fait pour traduire mais plus lent, **Bergamot** est le plus léger. Les deux premiers évitent le détour par l'anglais, et occupent environ 1,3 et 2,5 Go de mémoire. |
+| 💬 **Sous-titrer le téléphone** | Le son d'une vidéo, d'un podcast ou d'un jeu, écrit par-dessus l'appli du moment, dans la langue parlée (détectée ou choisie) et, si l'on veut, traduit dessous en plus grand. Un appui sur les sous-titres change les langues ou la taille, met en pause ou arrête ; on les déplace en les glissant. Position, police, taille, couleur, fond et nombre de lignes se règlent ; une tuile des Réglages rapides les lance. Rien n'est enregistré. |
 | 📝 **Résumer** | Résumé structuré d'une réunion, d'une note vocale ou d'une conversation, sur le **Tensor G6** d'un Pixel 11, sinon sur le **GPU** du téléphone ou le CPU, au choix. |
 | 🌙 **Carnet de nuit** | Thème papier/encre clair, et son pendant sombre. |
 | 🇫🇷🇬🇧 **Français ou anglais** | L'interface est en français sur un téléphone en français, en anglais sinon ; l'un ou l'autre peut être imposé dans les réglages. |
@@ -149,6 +155,10 @@ Les versions antérieures au 20/12/2026 étaient signées avec une autre clé : 
   tient dans `app/src/autonome/` (`Net.kt`, `ModelDownloads.kt`), absent de la version avec Réserve.
   Si Réserve est installée, la version autonome passe par elle pour les nouveaux modèles.
 - **Aucun service Google, aucune télémétrie**, aucun SDK qui appelle le réseau.
+- **Les sous-titres** demandent deux autorisations à Android : le partage de ce que joue le téléphone,
+  redemandé à chaque fois, et l'affichage par-dessus les autres applis. Android parle, pour la première,
+  d'enregistrer l'écran ; Verbatim ne prend que le son, jamais l'image, et ne garde ni le son ni le texte.
+  Android ne prête ni le son des appels, ni celui des applis qui l'interdisent (c'est le cas de Chrome).
 - Les modèles s'installent à la demande, langue par langue, depuis l'écran *Langues* : « installer »
   ouvre la feuille de Réserve (ou, en version autonome sans Réserve, lance le téléchargement).
   Rien ne se télécharge sans accord.
@@ -207,10 +217,11 @@ app/src/main/java/com/didyme/verbatim/
 │               VAD + segmentation, transcripteurs, Bergamot, Piper (Speech),
 │               llama.cpp (Llm), LiteRT-LM (LiteLlm), Summarizer, SummaryText
 ├── recorder/   Enregistrement, passe finale reprenable, services de premier plan,
-│               traduction, conversation, résumé (SummaryService)
+│               traduction, conversation, résumé (SummaryService), sous-titres (Captions :
+│               son des autres applis par AudioPlaybackCapture, rien n'est écrit)
 ├── data/       Room (bibliothèque, segments, repères, traductions, résumés, FTS4), réglages
 ├── ui/         Jetpack Compose : bibliothèque, enregistrement, lecteur, conversation,
-│               réglages, langues
+│               réglages, langues, fenêtres des sous-titres (CaptionWindows)
 ├── bench/      « Labo » : banc d'essai embarqué (vitesse, mémoire, qualité sur le téléphone)
 └── ModelsExport.kt  transfert des anciens modèles vers Réserve (lecture seule, permission signature)
 

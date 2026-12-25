@@ -57,6 +57,8 @@ import com.didyme.verbatim.recorder.Processor
 import com.didyme.verbatim.recorder.ProcessorState
 import com.didyme.verbatim.recorder.Recorder
 import com.didyme.verbatim.recorder.RecorderState
+import com.didyme.verbatim.recorder.Captions
+import com.didyme.verbatim.recorder.captionTarget
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -72,6 +74,8 @@ fun LibraryScreen(
     onSettings: () -> Unit,
     onLanguages: () -> Unit,
     onConversation: () -> Unit,
+    onCaptions: () -> Unit,
+    onCaptionSheet: () -> Unit,
     noModel: Boolean,
     installed: Int,
 ) {
@@ -138,7 +142,7 @@ fun LibraryScreen(
             settings, recording = rec.phase != RecorderState.Phase.IDLE,
             onRecord = if (rec.phase == RecorderState.Phase.IDLE) onRecord else onShowRecording, onConversation = onConversation,
             onLanguage = { l -> prefs.update { if (l == null) it.copy(autoLanguage = true) else it.copy(language = l, autoLanguage = false) } },
-            onPair = { pairSheet = true },
+            onPair = { pairSheet = true }, onCaptions = onCaptions, onCaptionSheet = onCaptionSheet,
         )
     }
     if (pairSheet) PairSheet(
@@ -153,7 +157,7 @@ fun LibraryScreen(
  * et la langue à côté de l'action, pour laisser de la place à la liste.
  */
 @Composable
-private fun Dock(s: Settings, recording: Boolean, onRecord: () -> Unit, onConversation: () -> Unit, onLanguage: (String?) -> Unit, onPair: () -> Unit) {
+private fun Dock(s: Settings, recording: Boolean, onRecord: () -> Unit, onConversation: () -> Unit, onLanguage: (String?) -> Unit, onPair: () -> Unit, onCaptions: () -> Unit, onCaptionSheet: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     val (mine, theirs) = s.pair
     val wide = LocalConfiguration.current.screenWidthDp / LocalDensity.current.fontScale < 315f
@@ -179,8 +183,46 @@ private fun Dock(s: Settings, recording: Boolean, onRecord: () -> Unit, onConver
     Column(Modifier.fillMaxWidth().background(Ink.Paper).navigationBarsPadding()) {
         HorizontalDivider(color = Ink.Rule)
         val pad = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 12.dp, bottom = 16.dp)
+        CaptionRow(s, enabled = !recording, onCaptions, onCaptionSheet)
         if (wide) Column(pad, verticalArrangement = Arrangement.spacedBy(10.dp)) { record(Modifier.fillMaxWidth()); talk(Modifier.fillMaxWidth()) }
         else Row(pad, horizontalArrangement = Arrangement.spacedBy(12.dp)) { record(Modifier.weight(1f)); talk(Modifier.weight(1f)) }
+    }
+}
+
+/** Le troisième geste, plus discret (maquette « V-Accueil », 25/12/2026) : sous-titrer le son du téléphone. */
+@Composable
+private fun CaptionRow(s: Settings, enabled: Boolean, onStart: () -> Unit, onSheet: () -> Unit) {
+    val running by Captions.state.collectAsState()
+    val on = running != null
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier.padding(start = 24.dp, end = 24.dp, top = 12.dp).graphicsLayer(alpha = if (enabled) 1f else 0.4f).fillMaxWidth().height(IntrinsicSize.Min).heightIn(min = 56.dp)
+            .clip(shape).background(if (on) Ink.Highlight else Ink.Card).border(1.dp, Ink.Text, shape),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier.weight(1f).fillMaxHeight().clickable(enabled = enabled, role = Role.Button, onClick = onStart).padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(Icons.Captions, null, Modifier.size(24.dp), tint = Ink.Text)
+            Text(if (on) L("Arrêter les sous-titres", "Stop captions") else L("Sous-titrer", "Caption"), style = Type.Ui.copy(fontSize = 17.sp, fontWeight = FontWeight(500)), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (!on) {
+            Box(Modifier.width(1.dp).fillMaxHeight().background(Ink.Border))
+            val to = s.captionTarget
+            Row(
+                Modifier.fillMaxHeight().clickable(enabled = enabled, role = Role.Button, onClick = onSheet)
+                    .clearAndSetSemantics {
+                        contentDescription = L("Langues des sous-titres : ", "Caption languages: ") + (s.captionLang?.let(::langName) ?: L("détectée", "detected")) + (to?.let { L(", traduite en ", ", translated into ") + langName(it) } ?: "")
+                        role = Role.Button; if (enabled) onClick(L("Changer", "Change")) { onSheet(); true } else disabled()
+                    }.padding(horizontal = 16.dp),
+                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(s.captionLang?.uppercase() ?: "Auto", style = Type.Ui.copy(fontSize = 14.sp))
+                if (to != null) { Icon(Icons.Arrow, null, Modifier.size(14.dp), tint = Ink.Text); Text(to.uppercase(), style = Type.Ui.copy(fontSize = 14.sp)) }
+                Icon(Icons.ChevronDown, null, Modifier.size(14.dp), tint = Ink.Text)
+            }
+        }
     }
 }
 
@@ -411,6 +453,8 @@ private fun Welcome(noModel: Boolean, onLanguages: () -> Unit) {
             "A meeting, a class, an idea. The text appears while you speak; review, translate and summarize it afterwards.")) { Box(Modifier.size(12.dp).clip(CircleShape).background(Ink.OnAccent)) }
         Feature(Ink.Text, L("Converser", "Converse"), L("Face à face, chacun dans sa langue. Verbatim traduit et lit la phrase à voix haute.",
             "Face to face, each in their own language. Verbatim translates and reads the sentence aloud.")) { Icon(Icons.Conversation, null, Modifier.size(22.dp), tint = Ink.Paper) }
+        Feature(Ink.Text, L("Sous-titrer", "Caption"), L("Le son d'une vidéo ou d'un podcast s'écrit par-dessus l'appli, traduit si vous voulez.",
+            "The sound of a video or a podcast is written over the app, translated if you like.")) { Icon(Icons.Captions, null, Modifier.size(22.dp), tint = Ink.Paper) }
         Feature(Ink.Muted, L("Importer", "Import"), L("Un fichier audio ou vidéo du téléphone, transcrit de la même façon.",
             "An audio or video file from the phone, transcribed the same way.")) { Icon(Icons.Import, null, Modifier.size(20.dp), tint = Ink.Paper) }
         HorizontalDivider(color = Ink.Rule)

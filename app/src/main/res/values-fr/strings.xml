@@ -2,4 +2,5 @@
 <resources>
     <string name="share_label">Transcrire</string>
     <string name="reserve_permission_label">Emprunter les modèles de Réserve</string>
+    <string name="captions">Sous-titrer</string>
 </resources>

@@ -352,7 +352,7 @@ private fun Choice(title: String, text: String, on: Boolean, m: ModelUi?, enable
 // --- Réglages -------------------------------------------------------------------------------
 
 @Composable
-fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Unit, onLab: () -> Unit) {
+fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Unit, onLab: () -> Unit, onCaptions: () -> Unit) {
     BackHandler(onBack = onBack)
     val ctx = LocalContext.current
     val prefs = remember { Prefs.get(ctx) }
@@ -385,6 +385,8 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
         }
         HorizontalDivider(color = Ink.Rule)
         Line(L("Qualité audio", "Audio quality"), L("Opus 24 kbit/s mono, environ 11 Mo par heure", "Opus 24 kbit/s mono, about 11 MB per hour"), L("Voix", "Voice"))
+        Section(L("Sous-titres", "Captions"))
+        Line(L("Aspect et position", "Look and position"), L("Le son des autres applis, sous-titré par-dessus elles", "The sound of other apps, captioned over them"), L("Régler", "Adjust"), onCaptions)
         Section(L("Transcription", "Transcription"))
         Toggle(L("Transcription finale automatique", "Automatic final transcription"), L("Après chaque enregistrement ou import", "After each recording or import"), s.autoFinal) { v -> prefs.update { it.copy(autoFinal = v) } }
         Toggle(L("Seulement en charge", "Only while charging"), L("Garde la batterie pour les longs enregistrements", "Saves battery for long recordings"), s.chargingOnly) { v -> prefs.update { it.copy(chargingOnly = v) } }
@@ -485,7 +487,7 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
 private fun Section(t: String) = Text(t.uppercase(), style = Type.Overline, modifier = Modifier.padding(top = 20.dp, bottom = 4.dp))
 
 @Composable
-private fun Line(label: String, hint: String?, value: String?, onClick: (() -> Unit)? = null) {
+internal fun Line(label: String, hint: String?, value: String?, onClick: (() -> Unit)? = null) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -500,7 +502,7 @@ private fun Line(label: String, hint: String?, value: String?, onClick: (() -> U
 }
 
 @Composable
-private fun Toggle(label: String, hint: String, value: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Toggle(label: String, hint: String, value: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Switch) { onChange(!value) }.padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

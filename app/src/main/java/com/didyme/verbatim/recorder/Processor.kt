@@ -93,6 +93,8 @@ class Processor private constructor(private val context: Context) {
 
     private suspend fun waitWhileRecording() {
         recorder.state.first { it.phase == RecorderState.Phase.IDLE }
+        // Les sous-titres ont besoin du processeur tout de suite.
+        Captions.state.first { it == null }
     }
 
     private suspend fun process(id: Long) {

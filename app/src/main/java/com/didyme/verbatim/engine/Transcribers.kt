@@ -21,9 +21,10 @@ interface LiveTranscriber : Closeable {
     fun finish()
 
     companion object {
-        fun create(assets: AssetManager, engine: SpeechEngine): LiveTranscriber = when (engine) {
+        /** [maxSpeechSec] : sans texte en continu, une phrase plus longue est coupée là. */
+        fun create(assets: AssetManager, engine: SpeechEngine, maxSpeechSec: Float = 12f): LiveTranscriber = when (engine) {
             is StreamingEngine -> StreamingLive(engine)
-            is OfflineEngine, is WithChinese -> SegmentedLive(assets, engine, maxSpeechSec = 12f)
+            is OfflineEngine, is WithChinese -> SegmentedLive(assets, engine, maxSpeechSec)
         }
     }
 }
@@ -101,6 +102,7 @@ class AutoLive(
     assets: AssetManager,
     private val engine: SpeechEngine,
     initial: String?,
+    maxSpeechSec: Float = 12f,
     /** Le Kroko d'une langue, ou null s'il n'est pas installé (appelé sur le fil d'inférence). */
     private val streaming: (String) -> StreamingEngine?,
 ) : LiveTranscriber {
@@ -111,7 +113,7 @@ class AutoLive(
     /** La langue en cours change (premier indice, ou changement confirmé). */
     var onLanguage: (String) -> Unit = {}
 
-    private val segmenter = Segmenter(assets, maxSpeechSec = 12f)
+    private val segmenter = Segmenter(assets, maxSpeechSec)
     private val tracker = LanguageTracker(SpokenLanguage.get(assets), initial)
     private var count = 0
     private var krokoLang: String? = null

@@ -69,6 +69,8 @@ object Icons {
     val Check = strokeIcon("M5 12l5 5 9-10")
     val Swap = strokeIcon("M7 7h12l-3-3M17 17H5l3 3")
     val ChevronDown = strokeIcon("M6 9l6 6 6-6")
+    /** Un écran sous-titré. */
+    val Captions = strokeIcon("M6 5h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V8a3 3 0 0 1 3-3z", "M7 11h4M14 11h3M7 15h7M17 15h0.01")
     val Conversation = strokeIcon("M4 5h11v8H8l-4 3z", "M15 9h5v8l-3-2h-6v-2")
 }
 

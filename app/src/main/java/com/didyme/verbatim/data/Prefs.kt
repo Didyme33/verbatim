@@ -39,6 +39,14 @@ data class Settings(
     val summaryKind: String = "MEETING",
     /** Langue de l'interface : « auto » (celle du téléphone), « fr » ou « en ». */
     val uiLang: String = "auto",
+    /** Sous-titres du téléphone : langue parlée, ou null pour la détecter. */
+    val captionLang: String? = null,
+    /** Dernière langue entendue par les sous-titres : la détection part de là. */
+    val captionHeard: String? = null,
+    /** Sous-titres traduits, vers [captionTo] (null tant qu'on n'a pas choisi : la langue de l'interface). */
+    val captionTranslate: Boolean = true,
+    val captionTo: String? = null,
+    val captions: CaptionStyle = CaptionStyle(),
 ) {
     /** Les deux langues de la conversation, la mienne d'abord, toujours différentes. */
     val pair: Pair<String, String> get() {
@@ -54,11 +62,37 @@ data class Settings(
     }
 }
 
+/** L'aspect des sous-titres et leur place à l'écran. */
+data class CaptionStyle(
+    val place: Place = Place.BOTTOM,
+    /** Place libre : du centre de l'écran au centre des sous-titres, et du bas de l'écran à leur bas, en parts de l'écran. */
+    val x: Float = 0f,
+    val y: Float = 0.3f,
+    val font: Font = Font.PLEX,
+    val size: Int = 20,
+    /** Opacité du fond, en pour cent. */
+    val back: Int = 85,
+    val color: Color = Color.WHITE,
+    val lines: Int = 2,
+    /** Avec une traduction, garder le texte d'origine au-dessus. */
+    val original: Boolean = true,
+) {
+    enum class Place { TOP, BOTTOM, FREE }
+    enum class Font { PLEX, SERIF, MONO, SYSTEM }
+    enum class Color(val rgb: Long) { WHITE(0xFFFFFFFF), YELLOW(0xFFFFD54A), GREEN(0xFF9BE38A), BLUE(0xFF8EC9FF) }
+
+    fun resized(by: Int) = copy(size = (size + by).coerceIn(SIZES))
+
+    companion object { val SIZES = 14..36 }
+}
+
 /** Réglages de l'application (SharedPreferences), observables. */
 class Prefs private constructor(context: Context) {
     private val sp = context.getSharedPreferences("settings", Context.MODE_PRIVATE)
     private val _settings = MutableStateFlow(load())
     val settings: StateFlow<Settings> = _settings.asStateFlow()
+
+    private inline fun <reified T : Enum<T>> name(saved: String?, default: T): T = enumValues<T>().firstOrNull { it.name == saved } ?: default
 
     private fun load() = Settings(
         language = sp.getString("language", "fr")!!,
@@ -79,6 +113,17 @@ class Prefs private constructor(context: Context) {
         summaryGpu = sp.getBoolean("summaryGpu", true),
         summaryKind = sp.getString("summaryKind", "MEETING")!!,
         uiLang = sp.getString("uiLang", "auto")!!,
+        captionLang = sp.getString("captionLang", null),
+        captionHeard = sp.getString("captionHeard", null),
+        captionTranslate = sp.getBoolean("captionTranslate", true),
+        captionTo = sp.getString("captionTo", null),
+        captions = CaptionStyle().let { d ->
+            CaptionStyle(
+                place = name(sp.getString("captionPlace", null), d.place), x = sp.getFloat("captionX", d.x), y = sp.getFloat("captionY", d.y),
+                font = name(sp.getString("captionFont", null), d.font), size = sp.getInt("captionSize", d.size), back = sp.getInt("captionBack", d.back),
+                color = name(sp.getString("captionColor", null), d.color), lines = sp.getInt("captionLines", d.lines), original = sp.getBoolean("captionOriginal", d.original),
+            )
+        },
         voices = sp.getString("voices", "")!!.split(',').mapNotNull { e -> e.split('=').takeIf { it.size == 2 }?.let { it[0] to it[1] } }.toMap(),
     )
 
@@ -89,7 +134,11 @@ class Prefs private constructor(context: Context) {
             .putString("talkFirst", s.talkEngine).putBoolean("gemmaFirst", s.gemmaFirst)
             .putString("voices", s.voices.entries.joinToString(",") { "${it.key}=${it.value}" })
             .putBoolean("summaryChip", s.summaryChip).putBoolean("summaryGpu", s.summaryGpu).putString("summaryKind", s.summaryKind)
-            .putString("uiLang", s.uiLang).apply()
+            .putString("uiLang", s.uiLang)
+            .putString("captionLang", s.captionLang).putString("captionHeard", s.captionHeard).putBoolean("captionTranslate", s.captionTranslate).putString("captionTo", s.captionTo)
+            .putString("captionPlace", s.captions.place.name).putFloat("captionX", s.captions.x).putFloat("captionY", s.captions.y).putString("captionFont", s.captions.font.name)
+            .putInt("captionSize", s.captions.size).putInt("captionBack", s.captions.back).putString("captionColor", s.captions.color.name)
+            .putInt("captionLines", s.captions.lines).putBoolean("captionOriginal", s.captions.original).apply()
         _settings.value = s
         com.didyme.verbatim.Lang.set(com.didyme.verbatim.Lang.parse(s.uiLang))
     }

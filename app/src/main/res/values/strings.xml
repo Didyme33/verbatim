@@ -3,4 +3,5 @@
 <resources>
     <string name="share_label">Transcribe</string>
     <string name="reserve_permission_label">Borrow models from Réserve</string>
+    <string name="captions">Caption</string>
 </resources>
