@@ -24,6 +24,8 @@ data class Settings(
     val conversationLang: String = "en",
     /** Mode conversation : lire chaque traduction à voix haute. */
     val speakAloud: Boolean = true,
+    /** Mode conversation : traduire avec TranslateGemma, s'il est installé. */
+    val gemmaTalk: Boolean = false,
     /** Voix préférée par langue (id du catalogue), sinon la voix par défaut. */
     val voices: Map<String, String> = emptyMap(),
     /** Résumé : calcul sur le GPU (rapide) ou le CPU (plus lent, plus sûr pour les chiffres). */
@@ -63,6 +65,7 @@ class Prefs private constructor(context: Context) {
         conversationMine = sp.getString("conversationMine", null),
         conversationLang = sp.getString("conversationLang", "en")!!,
         speakAloud = sp.getBoolean("speakAloud", true),
+        gemmaTalk = sp.getBoolean("gemmaTalk", false),
         summaryGpu = sp.getBoolean("summaryGpu", true),
         summaryKind = sp.getString("summaryKind", "MEETING")!!,
         uiLang = sp.getString("uiLang", "auto")!!,
@@ -73,6 +76,7 @@ class Prefs private constructor(context: Context) {
         val s = f(_settings.value)
         sp.edit().putString("language", s.language).putBoolean("autoLanguage", s.autoLanguage).putBoolean("autoFinal", s.autoFinal).putBoolean("chargingOnly", s.chargingOnly).putString("theme", s.theme)
             .putString("translateTo", s.translateTo).putString("conversationMine", s.conversationMine).putString("conversationLang", s.conversationLang).putBoolean("speakAloud", s.speakAloud)
+            .putBoolean("gemmaTalk", s.gemmaTalk)
             .putString("voices", s.voices.entries.joinToString(",") { "${it.key}=${it.value}" })
             .putBoolean("summaryGpu", s.summaryGpu).putString("summaryKind", s.summaryKind)
             .putString("uiLang", s.uiLang).apply()

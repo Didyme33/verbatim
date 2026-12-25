@@ -55,7 +55,7 @@ Versions older than 20 December 2026 were signed with another key: uninstall suc
 | 📥 **Import** | Audio files shared from another app, language detected or chosen. |
 | 🔁 **Review** | Synchronized playback (the word you hear is underlined), text correction, full-text search across the whole library. |
 | 🌍 **Translate** | Live (split screen original / translation) or afterwards; Original · Translation · Side by side views; optional “maximum accuracy” retranslation. |
-| 🗣️ **Converse** | One tap from the home screen, next to Record. Face-to-face mode: each person has their own mic and language, and the translation is read aloud. When you close it, you choose whether to keep the text in the library (voices are never recorded). |
+| 🗣️ **Converse** | One tap from the home screen, next to Record. Face-to-face mode: each person has their own mic and language, and the translation is read aloud. When you close it, you choose whether to keep the text in the library (voices are never recorded). Optionally, TranslateGemma translates instead of Bergamot: no detour through English, but slower, and about 2.5 GB of memory. |
 | 📝 **Summarize** | Structured summary of a meeting, a voice note or a conversation, on the phone's **GPU** (or CPU, your choice). |
 | 🌙 **Night notebook** | Light paper-and-ink theme, and its dark counterpart. |
 | 🇬🇧🇫🇷 **English or French** | The interface is in French on a phone set to French, in English otherwise; either can be forced in the settings. |
@@ -127,7 +127,7 @@ Les versions antérieures au 20/12/2026 étaient signées avec une autre clé : 
 | 📥 **Importer** | Fichiers audio partagés depuis une autre app, langue détectée ou choisie. |
 | 🔁 **Relire** | Lecture synchronisée (le mot entendu est souligné), correction du texte, recherche plein texte dans toute la bibliothèque. |
 | 🌍 **Traduire** | En direct (écran partagé original / traduction) ou après coup ; vues Original · Traduction · Côte à côte ; retraduction « précision maximale » en option. |
-| 🗣️ **Converser** | Un appui depuis l'accueil, à côté d'Enregistrer. Mode face à face : chacun son micro, sa langue, et la traduction lue à voix haute. En fermant, vous choisissez de garder ou non le texte dans la bibliothèque (les voix ne sont jamais enregistrées). |
+| 🗣️ **Converser** | Un appui depuis l'accueil, à côté d'Enregistrer. Mode face à face : chacun son micro, sa langue, et la traduction lue à voix haute. En fermant, vous choisissez de garder ou non le texte dans la bibliothèque (les voix ne sont jamais enregistrées). En option, TranslateGemma traduit à la place de Bergamot : sans détour par l'anglais, mais plus lentement, et avec environ 2,5 Go de mémoire. |
 | 📝 **Résumer** | Résumé structuré d'une réunion, d'une note vocale ou d'une conversation, sur le **GPU** du téléphone (ou le CPU, au choix). |
 | 🌙 **Carnet de nuit** | Thème papier/encre clair, et son pendant sombre. |
 | 🇫🇷🇬🇧 **Français ou anglais** | L'interface est en français sur un téléphone en français, en anglais sinon ; l'un ou l'autre peut être imposé dans les réglages. |
@@ -176,7 +176,7 @@ Android arrêtait aussi Verbatim chaque fois qu'il arrêtait Réserve en arrièr
 | Détection de parole | sherpa-onnx | Silero VAD (+ contrôle de gain automatique) |
 | Langue parlée (détectée) | Verbatim | Parakeet v3 transcrit sans qu'on lui donne la langue ; un classifieur de n-grammes de lettres (`assets/langid.txt`, 250 Ko) lit sa sortie, phrase par phrase ; Kroko de la langue en cours pour le texte en continu. Si SenseVoice est installé, il écoute chaque phrase d'abord, et n'est gardé que s'il a vraiment entendu du chinois |
 | Traduction | [Bergamot](https://github.com/mozilla/translations) (Mozilla, natif) | Modèles Firefox Translations, pivot par l'anglais ; un petit lexique pour les formules de politesse isolées, entre le chinois et le français ou l'anglais |
-| Traduction « précision max. » (option) | [llama.cpp](https://github.com/ggml-org/llama.cpp) | TranslateGemma 4B (Q4_K_M) |
+| Traduction « précision max. » (option) | [llama.cpp](https://github.com/ggml-org/llama.cpp) | TranslateGemma 4B (Q4_K_M), après coup ou, au choix, en conversation ; la consigne de chaque sens de traduction reste en mémoire d'une phrase à l'autre |
 | Synthèse vocale | sherpa-onnx | Voix Piper (58 voix, 13 langues) |
 | Résumé | [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) (GPU ou CPU) | Gemma 4 E2B |
 

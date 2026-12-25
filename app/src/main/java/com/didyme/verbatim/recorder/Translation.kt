@@ -1,6 +1,8 @@
 package com.didyme.verbatim.recorder
 
+import android.app.ActivityManager
 import android.content.Context
+import android.util.Log
 import com.didyme.verbatim.data.LibraryDb
 import com.didyme.verbatim.data.Pass
 import com.didyme.verbatim.data.TranslationRow
@@ -21,17 +23,28 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.File
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.Executors
 
 /** Retraduction « précision maximale » en cours (TranslateGemma). */
 data class GemmaJob(val recordingId: Long, val lang: String, val done: Int, val total: Int, val error: String? = null)
 
+/** TranslateGemma pendant une conversation : gardé en mémoire tant qu'elle est ouverte. */
+sealed interface LiveGemma {
+    data object Off : LiveGemma
+    data class Loading(val percent: Int) : LiveGemma
+    data object Ready : LiveGemma
+    /** Bergamot traduit à sa place ; [memory] : le téléphone n'avait pas la place. */
+    data class Failed(val memory: Boolean) : LiveGemma
+}
+
 /**
  * Traduction pour toute l'application : Bergamot (direct et après coup) sur un thread dédié,
- * TranslateGemma (précision maximale, lent) sur un autre. Les traductions d'un enregistrement
+ * TranslateGemma (précision maximale, lent) sur un autre. Il n'est chargé qu'une fois : la retraduction d'un
+ * enregistrement et la conversation se le partagent, phrase par phrase, et le dernier servi le libère. Les traductions d'un enregistrement
  * sont rangées en base, une par segment et par langue.
  */
 class TranslationService private constructor(context: Context) {
@@ -46,7 +59,15 @@ class TranslationService private constructor(context: Context) {
     private val _gemma = MutableStateFlow<GemmaJob?>(null)
     val gemma: StateFlow<GemmaJob?> = _gemma.asStateFlow()
     private var gemmaJob: Job? = null
+    /** Chargé et libéré sur le thread [llm] seulement. */
     @Volatile private var gemmaModel: Llm? = null
+    /** Qui a besoin de TranslateGemma ([TALK], [JOB]) ; qui s'en sert en ce moment. */
+    private val holders = HashSet<String>()
+    @Volatile private var serving: String? = null
+    private val activity = context.getSystemService(ActivityManager::class.java)
+
+    private val _live = MutableStateFlow<LiveGemma>(LiveGemma.Off)
+    val live: StateFlow<LiveGemma> = _live.asStateFlow()
 
     fun canTranslate(src: String, tgt: String) = MtRoute.route(store, models, src, tgt) != null
 
@@ -81,6 +102,91 @@ class TranslationService private constructor(context: Context) {
     /** Une traduction possible d'au moins une langue de [langs] vers [tgt] (ou rien à traduire). */
     fun canTranslateAny(langs: Collection<String>, tgt: String) = langs.all { it == tgt } || langs.any { it != tgt && canTranslate(it, tgt) }
 
+    private fun held(who: String? = null) = synchronized(holders) { if (who == null) holders.isNotEmpty() else who in holders }
+
+    /** Le modèle, chargé au besoin (thread [llm]). [onLoad] : pour cent. Interrompu si plus personne n'en veut. */
+    private fun gemma(spec: ModelSpec, onLoad: (Int) -> Unit = {}): Llm =
+        gemmaModel ?: Llm(store, spec) { p -> onLoad(p); held() }.also { gemmaModel = it }
+
+    /**
+     * Sans la place pour les poids, Android tuerait des applis, peut-être celle-ci et la conversation avec. Pas de
+     * marge en plus : la mémoire libre annoncée ne compte pas les applis en veille, qu'Android peut encore fermer.
+     */
+    private fun checkMemory(spec: ModelSpec) {
+        val m = ActivityManager.MemoryInfo().also(activity::getMemoryInfo)
+        Log.i("Translation", "TranslateGemma : ${m.availMem shr 20} Mo libres sur ${m.totalMem shr 20}, ${spec.sizeBytes shr 20} à charger")
+        if (m.availMem < spec.sizeBytes) throw NoMemory()
+    }
+
+    /** [who] n'a plus besoin du modèle : il est libéré si c'était le dernier. */
+    private fun release(who: String) {
+        synchronized(holders) { if (!holders.remove(who)) return }
+        if (serving == who) gemmaModel?.cancel()
+        scope.launch(llm) { if (!held()) { gemmaModel?.close(); gemmaModel = null } }
+    }
+
+    private fun show(s: LiveGemma) = synchronized(holders) { if (TALK in holders) _live.value = s }
+
+    /**
+     * Charge TranslateGemma pour une conversation entre [a] et [b], et le garde jusqu'à [releaseLive]. Voir [live].
+     * Déjà chargé, il se prépare à ces langues.
+     */
+    fun holdLive(a: String, b: String) {
+        val spec = gemmaSpec?.takeIf(store::isInstalled) ?: return
+        synchronized(holders) { if (holders.add(TALK)) _live.value = LiveGemma.Loading(0) }
+        scope.launch(llm) {
+            if (!held(TALK) || _live.value is LiveGemma.Failed) return@launch
+            try {
+                // Le chargement, puis la lecture des deux consignes : c'est le premier vrai passage dans le modèle.
+                if (gemmaModel == null) checkMemory(spec)
+                val model = gemma(spec) { p -> show(LiveGemma.Loading(p * 8 / 10)) }
+                serving = TALK
+                model.prepare(a, b)
+                if (_live.value != LiveGemma.Ready) show(LiveGemma.Loading(90))
+                if (held(TALK)) model.prepare(b, a)
+                show(LiveGemma.Ready)
+            } catch (e: Throwable) {
+                if (!held(TALK)) return@launch
+                Log.w("Translation", "TranslateGemma", e)
+                show(LiveGemma.Failed(memory = e is NoMemory))
+            } finally {
+                serving = null
+            }
+        }
+    }
+
+    /** La conversation est finie ou n'est plus à l'écran : la mémoire est rendue. */
+    fun releaseLive() {
+        release(TALK)
+        synchronized(holders) { if (TALK !in holders) _live.value = LiveGemma.Off }
+    }
+
+    /**
+     * Traduit une phrase de conversation avec TranslateGemma, [onText] recevant le texte à mesure qu'il s'écrit.
+     * Null s'il n'est pas prêt ou n'est pas allé au bout : c'est alors à Bergamot de traduire.
+     */
+    suspend fun translateLive(text: String, src: String, tgt: String, onText: (String) -> Unit): String? {
+        if (_live.value != LiveGemma.Ready) return null
+        return withContext(llm) {
+            val model = gemmaModel?.takeIf { held(TALK) } ?: return@withContext null
+            try {
+                serving = TALK
+                // Une traduction bien plus longue que la phrase est une phrase qui se répète sans fin.
+                val max = (4 * model.countTokens(text) + 48).coerceAtMost(Llm.MAX_TOKENS)
+                val bytes = ByteArrayOutputStream()
+                val out = model.translate(text, src, tgt, max, object : Llm.Listener {
+                    override fun onPiece(b: ByteArray) { bytes.write(b); onText(partial(bytes.toByteArray())) }
+                })
+                out.takeIf { it.isNotBlank() && !model.cancelled && model.stats().outTokens < max }
+            } catch (e: Throwable) {
+                Log.w("Translation", "TranslateGemma", e)
+                null
+            } finally {
+                serving = null
+            }
+        }
+    }
+
     /** Retraduit tout un enregistrement avec TranslateGemma, phrase par phrase, en tâche de fond. */
     fun retranslateMax(id: Long, pass: Pass, src: String, tgt: String) {
         val spec = gemmaSpec?.takeIf(store::isInstalled) ?: return
@@ -91,16 +197,23 @@ class TranslationService private constructor(context: Context) {
                 val total = dao.segmentsNow(id, pass).size
                 var done = total - segs.size
                 _gemma.value = GemmaJob(id, tgt, done, total)
-                withContext(llm) {
-                    Llm(store, spec).also { gemmaModel = it }.use { model ->
-                        for (seg in segs) {
-                            ensureActive()
-                            val from = seg.lang ?: src
-                            val text = if (from == tgt) seg.text else model.translate(seg.text, from, tgt)
-                            dao.upsert(TranslationRow(segmentId = seg.id, lang = tgt, engine = ENGINE_LLM, text = text))
-                            _gemma.value = GemmaJob(id, tgt, ++done, total)
-                        }
+                synchronized(holders) { holders.add(JOB) }
+                for (seg in segs) {
+                    val from = seg.lang ?: src
+                    // Le thread est rendu entre deux phrases : une conversation passe devant.
+                    val text = if (from == tgt) seg.text else withContext(llm) {
+                        val model = gemma(spec)
+                        serving = JOB
+                        try {
+                            // Coupée par la fermeture d'une conversation au mauvais moment, la phrase est reprise.
+                            var out: String
+                            do out = model.translate(seg.text, from, tgt) while (model.cancelled && isActive)
+                            out
+                        } finally { serving = null }
                     }
+                    ensureActive()
+                    dao.upsert(TranslationRow(segmentId = seg.id, lang = tgt, engine = ENGINE_LLM, text = text))
+                    _gemma.value = GemmaJob(id, tgt, ++done, total)
                 }
                 _gemma.value = null
             } catch (e: CancellationException) {
@@ -109,23 +222,30 @@ class TranslationService private constructor(context: Context) {
             } catch (e: Throwable) {
                 _gemma.value = _gemma.value?.copy(error = e.message ?: e.toString())
             } finally {
-                gemmaModel = null
+                release(JOB)
             }
         }
     }
 
-    fun cancelMax() { gemmaModel?.cancel(); gemmaJob?.cancel() }
+    fun cancelMax() { gemmaJob?.cancel(); if (serving == JOB) gemmaModel?.cancel() }
     fun clearMaxError() { if (_gemma.value?.error != null) _gemma.value = null }
 
     companion object {
         const val ENGINE_MT = "bergamot"
         const val ENGINE_LLM = "gemma"
         private const val BATCH = 16
+        private const val TALK = "conversation"
+        private const val JOB = "retraduction"
+
+        /** Le texte écrit jusqu'ici : un caractère encore incomplet attend sa suite. */
+        fun partial(bytes: ByteArray) = String(bytes, Charsets.UTF_8).trimEnd('\uFFFD').trimStart()
 
         @Volatile private var instance: TranslationService? = null
         fun get(context: Context): TranslationService = instance ?: synchronized(this) { instance ?: TranslationService(context.applicationContext).also { instance = it } }
     }
 }
+
+private class NoMemory : Exception()
 
 /**
  * Lecture à voix haute (voix Piper) pour toute l'application : une seule phrase à la fois,

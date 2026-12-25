@@ -24,22 +24,31 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import com.didyme.verbatim.data.Prefs
 import com.didyme.verbatim.recorder.Conversation
 import com.didyme.verbatim.recorder.ConversationState
+import com.didyme.verbatim.recorder.LiveGemma
 import com.didyme.verbatim.recorder.Said
+import com.didyme.verbatim.recorder.TranslationService
 import com.didyme.verbatim.recorder.Turn
 import kotlinx.coroutines.launch
 
@@ -79,38 +88,54 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
     var menu by remember { mutableStateOf(false) }
     var asking by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val translation = remember { TranslationService.get(ctx) }
+    val live by translation.live.collectAsState()
+    val gemma = settings.gemmaTalk && remember(live) { translation.gemmaInstalled() }
     fun close() { session.close(); onBack() }
     // Rien n'a été dit : rien à demander.
     fun leave() { if (s.said.isEmpty()) close() else { session.pause(); asking = true } }
     BackHandler(onBack = ::leave)
 
     val (mine, theirs) = settings.pair
+    // TranslateGemma n'occupe la mémoire que tant que l'écran se voit : appli en arrière-plan, Android la fermerait
+    // pour la reprendre, et la conversation serait perdue.
+    LifecycleStartEffect(gemma, mine, theirs) {
+        session.gemma(gemma, mine, theirs)
+        onStopOrDispose { }
+    }
+    LifecycleStartEffect(Unit) { onStopOrDispose { session.gemma(false, mine, theirs) } }
     // Ce qui manque, recalculé au retour de l'écran Langues.
     val missingMine = remember(mine, theirs, s.shown.size) { session.missing(mine, theirs) }
     val missingTheirs = remember(mine, theirs, s.shown.size) { session.missing(theirs, mine) }
 
     Column(Modifier.fillMaxSize().background(Ink.Paper).statusBarsPadding().navigationBarsPadding()) {
         Half(
-            side = 1, lang = theirs, other = mine, s = s, missing = missingTheirs, primary = false,
+            side = 1, lang = theirs, other = mine, s = s, signed = gemma, missing = missingTheirs, primary = false,
             modifier = Modifier.weight(1f).fillMaxWidth().graphicsLayer(rotationZ = 180f).background(Ink.Tint),
             onMic = { session.toggle(1, theirs, mine, settings.speakAloud) }, onReplay = { session.replay(1) }, onLanguages = onLanguages,
         )
+        val progress = (live as? LiveGemma.Loading)?.percent?.takeIf { gemma }
         Row(
-            Modifier.fillMaxWidth().height(60.dp).padding(horizontal = 16.dp),
+            Modifier.fillMaxWidth().height(if (gemma) 84.dp else 60.dp).drawBehind {
+                if (progress != null) drawRect(Ink.Accent, Offset(0f, size.height - 3.dp.toPx()), Size(size.width * progress / 100f, 3.dp.toPx()))
+            }.padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             BareIconButton(Icons.Close, L("Fermer la conversation", "Close the conversation"), ::leave)
-            Box {
-                Row(
-                    Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(Ink.Card).border(1.dp, Ink.Border, RoundedCornerShape(17.dp))
-                        .clickable(role = Role.Button, onClickLabel = L("Changer la langue de l'interlocuteur", "Change the other person's language")) { menu = true }.padding(horizontal = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Text(langName(mine), style = Type.Ui.copy(fontSize = 13.sp))
-                    Icon(Icons.Swap, null, Modifier.size(14.dp), tint = Ink.Text)
-                    Text(langName(theirs), style = Type.Ui.copy(fontSize = 13.sp))
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+                Box {
+                    Row(
+                        Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(Ink.Card).border(1.dp, Ink.Border, RoundedCornerShape(17.dp))
+                            .clickable(role = Role.Button, onClickLabel = L("Changer la langue de l'interlocuteur", "Change the other person's language")) { menu = true }.padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(langName(mine), style = Type.Ui.copy(fontSize = 13.sp))
+                        Icon(Icons.Swap, null, Modifier.size(14.dp), tint = Ink.Text)
+                        Text(langName(theirs), style = Type.Ui.copy(fontSize = 13.sp))
+                    }
+                    TargetMenu(menu, { menu = false }, mine, theirs, allowNone = false, onPick = { l -> if (l != null) prefs.update { it.withPair(mine = false, l) } }, onInstall = onLanguages)
                 }
-                TargetMenu(menu, { menu = false }, mine, theirs, allowNone = false, onPick = { l -> if (l != null) prefs.update { it.withPair(mine = false, l) } }, onInstall = onLanguages)
+                if (gemma) GemmaStatus(live, writing = s.shown.values.any { it.writing })
             }
             Box(
                 Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Switch) { prefs.update { it.copy(speakAloud = !it.speakAloud) } }
@@ -120,7 +145,7 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
         }
         HorizontalDivider(color = Ink.Border)
         Half(
-            side = 0, lang = mine, other = theirs, s = s, missing = missingMine, primary = true,
+            side = 0, lang = mine, other = theirs, s = s, signed = gemma, missing = missingMine, primary = true,
             modifier = Modifier.weight(1f).fillMaxWidth(),
             onMic = { session.toggle(0, mine, theirs, settings.speakAloud) }, onReplay = { session.replay(0) }, onLanguages = onLanguages,
         )
@@ -128,6 +153,22 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
     if (asking) KeepSheet(
         s.said, onKeep = { scope.launch { if (session.keep()) close() else asking = false } }, onDrop = ::close, onContinue = { asking = false },
     )
+}
+
+/** Où en est TranslateGemma : il se charge, il est prêt, il traduit, ou Bergamot le remplace. */
+@Composable
+private fun GemmaStatus(live: LiveGemma, writing: Boolean) {
+    val (text, busy) = when (live) {
+        is LiveGemma.Loading -> L("TranslateGemma se charge · ${live.percent} %", "TranslateGemma is loading · ${live.percent}%") to true
+        is LiveGemma.Failed -> (if (live.memory) L("Mémoire insuffisante, Bergamot traduit", "Not enough memory, using Bergamot")
+            else L("TranslateGemma en échec, Bergamot traduit", "TranslateGemma failed, using Bergamot")) to true
+        LiveGemma.Ready -> if (writing) L("TranslateGemma traduit…", "TranslateGemma is translating…") to true else L("TranslateGemma est prêt", "TranslateGemma is ready") to false
+        LiveGemma.Off -> "" to false
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (writing) Box(Modifier.size(7.dp).clip(CircleShape).background(Ink.Accent))
+        Text(text, style = Type.Small.copy(fontSize = 12.sp, color = if (busy) Ink.Busy else Ink.Muted), maxLines = 1)
+    }
 }
 
 /** « en français et en slovaque » / “in French and Slovak”. */
@@ -167,7 +208,7 @@ private fun SheetButton(text: String, height: Dp, look: Modifier, color: Color, 
 /** Une moitié : la dernière phrase de l'autre traduite en [lang] (grande), l'original (petit), le micro. */
 @Composable
 private fun Half(
-    side: Int, lang: String, other: String, s: ConversationState, missing: List<String>, primary: Boolean, modifier: Modifier,
+    side: Int, lang: String, other: String, s: ConversationState, missing: List<String>, primary: Boolean, signed: Boolean, modifier: Modifier,
     onMic: () -> Unit, onReplay: () -> Unit, onLanguages: () -> Unit,
 ) {
     val (speak, listening, working) = WORDS[lang] ?: WORDS.getValue("en")
@@ -176,12 +217,21 @@ private fun Half(
     Column(modifier.padding(start = 24.dp, end = 24.dp, top = 20.dp, bottom = 20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(langName(lang).uppercase(), style = Type.Overline, modifier = Modifier.weight(1f))
-            if (turn != null) BareIconButton(Icons.Speaker, L("Réécouter", "Play again"), onReplay)
+            if (turn != null && !turn.writing) BareIconButton(Icons.Speaker, L("Réécouter", "Play again"), onReplay)
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (turn != null) {
-                Text(turn.translated, style = Type.Body.copy(fontSize = 26.sp, lineHeight = 35.sp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Une longue phrase défile ; ce qui suit reste en vue.
+            if (turn != null) Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    buildAnnotatedString { append(turn.translated); if (turn.writing) withStyle(SpanStyle(color = Ink.Accent)) { append("▏") } },
+                    style = Type.Body.copy(fontSize = 26.sp, lineHeight = 35.sp),
+                )
                 Text(turn.original, style = Type.Body.copy(fontSize = 16.sp, lineHeight = 22.sp, fontStyle = FontStyle.Italic, color = Ink.Muted))
+            }
+            // Le nom seul en face, dont les libellés ne sont pas traduits.
+            if (turn != null && signed && !turn.writing) {
+                val by = if (turn.engine == TranslationService.ENGINE_LLM) "TranslateGemma" else "Bergamot"
+                Text(if (side == 0) L("Traduit par $by", "Translated by $by") else by, style = Type.Small.copy(fontSize = 12.sp))
             }
             when {
                 active -> Text(listening, style = Type.Small.copy(color = Ink.Accent))

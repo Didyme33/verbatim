@@ -29,11 +29,14 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.concurrent.Executors
 
-/** Ce qu'une moitié d'écran affiche : la dernière phrase de l'autre, traduite pour elle (en [lang]), et l'original. */
-data class Turn(val translated: String, val original: String, val lang: String)
+/**
+ * Ce qu'une moitié d'écran affiche : la dernière phrase de l'autre, traduite pour elle (en [lang]), et l'original.
+ * [writing] : TranslateGemma est en train de l'écrire.
+ */
+data class Turn(val translated: String, val original: String, val lang: String, val engine: String = TranslationService.ENGINE_MT, val writing: Boolean = false)
 
-/** Une phrase dite par [side], en [lang], et sa traduction en [to] ; [startMs] et [endMs] : heure de l'horloge. */
-data class Said(val side: Int, val lang: String, val text: String, val to: String, val translated: String, val startMs: Long, val endMs: Long)
+/** Une phrase dite par [side], en [lang], et sa traduction en [to] par [engine] ; [startMs] et [endMs] : heure de l'horloge. */
+data class Said(val side: Int, val lang: String, val text: String, val to: String, val translated: String, val startMs: Long, val endMs: Long, val engine: String = TranslationService.ENGINE_MT)
 
 /**
  * Ce qui entre dans la bibliothèque quand on garde la conversation : un « enregistrement » sans son, et ses
@@ -49,7 +52,7 @@ fun toKeep(said: List<Said>, title: (Long) -> String): Pair<Recording, List<Kept
     return r to said.map {
         KeptPhrase(
             SegmentRow(recordingId = 0, pass = Pass.FINAL, startMs = it.startMs - start, endMs = it.endMs - start, text = it.text, lang = it.lang, side = it.side),
-            TranslationRow(segmentId = 0, lang = it.to, engine = TranslationService.ENGINE_MT, text = it.translated),
+            TranslationRow(segmentId = 0, lang = it.to, engine = it.engine, text = it.translated),
         )
     }
 }
@@ -70,7 +73,7 @@ data class ConversationState(
 /**
  * Mode conversation, face à face : chacun touche son micro et parle dans sa langue ; la fin de
  * phrase est détectée au silence (Silero VAD, 1 s) ou par un second appui. La phrase est
- * transcrite (Parakeet), traduite (Bergamot) puis lue à voix haute pour l'autre (Piper).
+ * transcrite (Parakeet), traduite (Bergamot, ou TranslateGemma si les réglages le demandent) puis lue à voix haute pour l'autre (Piper).
  *
  * Les voix ne sont jamais enregistrées. Le texte reste en mémoire jusqu'à la fermeture, où l'on choisit de
  * le garder ([keep]) ou non. La conversation est unique et survit à l'écran ([open]) : passer par l'écran
@@ -117,8 +120,8 @@ class Conversation private constructor(private val context: Context) : Closeable
                 if (audio.size < SAMPLE_RATE / 4) return@launch
                 val text = transcribe(audio, from)
                 if (text.isBlank()) return@launch
-                val out = translation.translate(listOf(text), from, to).first()
-                _state.update { it.copy(shown = it.shown + ((1 - side) to Turn(out, text, to)), said = it.said + Said(side, from, text, to, out, startMs, endMs)) }
+                val (out, engine) = translate(text, from, to, 1 - side)
+                _state.update { it.copy(shown = it.shown + ((1 - side) to Turn(out, text, to, engine)), said = it.said + Said(side, from, text, to, out, startMs, endMs, engine)) }
                 _state.update { it.copy(working = null) }
                 if (speakAloud && !quiet && voice.canSpeak(to)) voice.say(out, to)
             } catch (e: CancellationException) {
@@ -131,9 +134,25 @@ class Conversation private constructor(private val context: Context) : Closeable
         }
     }
 
+    /** La traduction et le moteur qui l'a faite : TranslateGemma s'il est prêt (la phrase s'écrit pour [reader]), sinon Bergamot. */
+    private suspend fun translate(text: String, from: String, to: String, reader: Int): Pair<String, String> {
+        val before = _state.value.shown[reader]
+        fun show(t: Turn?) = _state.update { it.copy(shown = if (t == null) it.shown - reader else it.shown + (reader to t)) }
+        if (translation.live.value == LiveGemma.Ready) {
+            show(Turn("", text, to, TranslationService.ENGINE_LLM, writing = true))
+            translation.translateLive(text, from, to) { show(Turn(it, text, to, TranslationService.ENGINE_LLM, writing = true)) }
+                ?.let { return it to TranslationService.ENGINE_LLM }
+            show(before)
+        }
+        return translation.translate(listOf(text), from, to).first() to TranslationService.ENGINE_MT
+    }
+
+    /** TranslateGemma pour les langues [a] et [b], ou la mémoire rendue ([on] faux). */
+    fun gemma(on: Boolean, a: String, b: String) { if (on) translation.holdLive(a, b) else translation.releaseLive() }
+
     /** Relit le dernier message destiné à [side], dans la langue où il a été traduit. */
     fun replay(side: Int) {
-        val t = _state.value.shown[side] ?: return
+        val t = _state.value.shown[side]?.takeIf { !it.writing } ?: return
         if (voice.canSpeak(t.lang)) scope.launch { voice.say(t.translated, t.lang) }
     }
 
@@ -209,6 +228,7 @@ class Conversation private constructor(private val context: Context) : Closeable
         stopRequested = true
         voice.stop()
         scope.cancel()
+        translation.releaseLive()
         // Libération des modèles sur leur propre thread, après la fin d'une transcription éventuelle.
         asrThread.executor.execute { engines.values.forEach { it.close() }; engines.clear() }
         (asrThread.executor as java.util.concurrent.ExecutorService).shutdown()

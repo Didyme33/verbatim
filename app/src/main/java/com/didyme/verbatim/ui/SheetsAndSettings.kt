@@ -138,8 +138,8 @@ fun LanguagesScreen(vm: BenchViewModel, onBack: () -> Unit, onLab: () -> Unit) {
         }
         models.firstOrNull { it.spec.id == com.didyme.verbatim.engine.Llm.ID }?.let { gemma ->
             Card(L("Précision maximale · TranslateGemma", "Maximum accuracy · TranslateGemma"), gemma,
-                L("Retraduit un enregistrement après coup, d'une langue à l'autre sans passer par l'anglais. Plusieurs secondes par phrase : jamais en direct.",
-                    "Retranslates a recording afterwards, directly from one language to another without going through English. Several seconds per sentence: never live."), vm)
+                L("Retraduit un enregistrement après coup, d'une langue à l'autre sans passer par l'anglais. Plusieurs secondes par phrase. Il peut aussi traduire les conversations : voir les Réglages.",
+                    "Retranslates a recording afterwards, directly from one language to another without going through English. Several seconds per sentence. It can also translate conversations: see Settings."), vm)
         }
         models.firstOrNull { it.spec.id == ModelChoice.MAX_PRECISION }?.let { cohere ->
             Card(L("Précision maximale · Cohere", "Maximum accuracy · Cohere"), cohere,
@@ -353,6 +353,13 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
         Toggle(L("Transcription finale automatique", "Automatic final transcription"), L("Après chaque enregistrement ou import", "After each recording or import"), s.autoFinal) { v -> prefs.update { it.copy(autoFinal = v) } }
         Toggle(L("Seulement en charge", "Only while charging"), L("Garde la batterie pour les longs enregistrements", "Saves battery for long recordings"), s.chargingOnly) { v -> prefs.update { it.copy(chargingOnly = v) } }
         Line(L("Langues et modèles", "Languages and models"), null, mo(models.filter { it.installed }.sumOf { it.spec.sizeBytes }), onLanguages)
+        if (models.any { it.spec.id == com.didyme.verbatim.engine.Llm.ID && it.installed }) {
+            Section("Conversation")
+            Toggle(L("Traduire avec TranslateGemma", "Translate with TranslateGemma"),
+                L("Traduit sans passer par l'anglais, mais plus lentement que Bergamot. Occupe environ 2,5 Go de mémoire tant que la conversation est ouverte.",
+                    "Translates without going through English, but more slowly than Bergamot. Uses about 2.5 GB of memory while the conversation is open."),
+                s.gemmaTalk) { v -> prefs.update { it.copy(gemmaTalk = v) } }
+        }
         Section(L("Résumé", "Summary"))
         Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {

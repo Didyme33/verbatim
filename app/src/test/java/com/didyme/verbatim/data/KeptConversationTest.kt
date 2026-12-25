@@ -4,6 +4,7 @@ import com.didyme.verbatim.engine.Llm
 import com.didyme.verbatim.engine.Summarizer
 import com.didyme.verbatim.engine.SummaryKind
 import com.didyme.verbatim.recorder.Said
+import com.didyme.verbatim.recorder.TranslationService
 import com.didyme.verbatim.recorder.toKeep
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,6 +35,20 @@ class KeptConversationTest {
         assertEquals("fr" to "de", r.language to r.conversationWith)
         val (alone, _) = toKeep(said.take(1)) { "" } // seul l'autre a parlé
         assertEquals("fr" to "sk", alone.language to alone.conversationWith)
+    }
+
+    @Test fun keepsWhoTranslated() {
+        val (_, phrases) = toKeep(listOf(said[0], said[1].copy(engine = TranslationService.ENGINE_LLM))) { "" }
+        assertEquals(listOf(TranslationService.ENGINE_MT, TranslationService.ENGINE_LLM), phrases.map { it.translation!!.engine })
+    }
+
+    /** TranslateGemma écrit par octets : un caractère coupé en deux n'apparaît qu'une fois complet. */
+    @Test fun writesWholeCharacters() {
+        val bytes = " 火车站".toByteArray()
+        assertEquals("", TranslationService.partial(bytes.copyOf(2)))
+        assertEquals("火", TranslationService.partial(bytes.copyOf(4)))
+        assertEquals("火", TranslationService.partial(bytes.copyOf(6)))
+        assertEquals("火车站", TranslationService.partial(bytes))
     }
 
     private fun phrases() = said.mapIndexed { i, s -> Phrase(i + 1L, 7, s.side, s.lang, s.text, s.translated, s.startMs - 1_000_000) }
