@@ -2,6 +2,7 @@ package com.didyme.verbatim.recorder
 
 import android.app.ActivityManager
 import android.content.Context
+import android.os.SystemClock
 import android.util.Log
 import com.didyme.verbatim.data.LibraryDb
 import com.didyme.verbatim.data.Pass
@@ -104,18 +105,30 @@ class TranslationService private constructor(context: Context) {
 
     private fun held(who: String? = null) = synchronized(holders) { if (who == null) holders.isNotEmpty() else who in holders }
 
-    /** Le modèle, chargé au besoin (thread [llm]). [onLoad] : pour cent. Interrompu si plus personne n'en veut. */
-    private fun gemma(spec: ModelSpec, onLoad: (Int) -> Unit = {}): Llm =
-        gemmaModel ?: Llm(store, spec) { p -> onLoad(p); held() }.also { gemmaModel = it }
+    /** Le modèle, chargé au besoin (thread [llm]). [onLoad] : pour cent, faux interrompt. Interrompu aussi si plus personne n'en veut. */
+    private fun gemma(spec: ModelSpec, onLoad: (Int) -> Boolean = { true }): Llm =
+        gemmaModel ?: Llm(store, spec) { p -> onLoad(p) && held() }.also { gemmaModel = it }
+
+    private fun memory() = ActivityManager.MemoryInfo().also(activity::getMemoryInfo)
 
     /**
-     * Sans la place pour les poids, Android tuerait des applis, peut-être celle-ci et la conversation avec. Pas de
-     * marge en plus : la mémoire libre annoncée ne compte pas les applis en veille, qu'Android peut encore fermer.
+     * Le téléphone peut-il tenir le modèle ? On ne regarde que sa mémoire totale : la mémoire libre annoncée ne compte
+     * pas les applis en veille, qu'Android ferme pour faire de la place. La suite se juge en chargeant ([room]).
      */
     private fun checkMemory(spec: ModelSpec) {
-        val m = ActivityManager.MemoryInfo().also(activity::getMemoryInfo)
-        Log.i("Translation", "TranslateGemma : ${m.availMem shr 20} Mo libres sur ${m.totalMem shr 20}, ${spec.sizeBytes shr 20} à charger")
-        if (m.availMem < spec.sizeBytes) throw NoMemory()
+        val m = memory()
+        Log.i("Translation", "TranslateGemma : ${m.availMem shr 20} Mo libres sur ${m.totalMem shr 20}, seuil ${m.threshold shr 20}, ${spec.sizeBytes shr 20} à charger")
+        if (m.totalMem < spec.sizeBytes * 5 / 2) throw NoMemory()
+    }
+
+    /** Pendant le chargement : si Android manque de mémoire, lui laisse le temps d'en libérer ; faux s'il n'y arrive pas. */
+    private fun room(): Boolean {
+        val end = SystemClock.elapsedRealtime() + ROOM_WAIT_MS
+        while (memory().lowMemory) {
+            if (!held(TALK) || SystemClock.elapsedRealtime() > end) return false
+            Thread.sleep(100)
+        }
+        return true
     }
 
     /** [who] n'a plus besoin du modèle : il est libéré si c'était le dernier. */
@@ -136,10 +149,11 @@ class TranslationService private constructor(context: Context) {
         synchronized(holders) { if (holders.add(TALK)) _live.value = LiveGemma.Loading(0) }
         scope.launch(llm) {
             if (!held(TALK) || _live.value is LiveGemma.Failed) return@launch
+            var full = false
             try {
                 // Le chargement, puis la lecture des deux consignes : c'est le premier vrai passage dans le modèle.
                 if (gemmaModel == null) checkMemory(spec)
-                val model = gemma(spec) { p -> show(LiveGemma.Loading(p * 8 / 10)) }
+                val model = gemma(spec) { p -> show(LiveGemma.Loading(p * 8 / 10)); room().also { full = !it } }
                 serving = TALK
                 model.prepare(a, b)
                 if (_live.value != LiveGemma.Ready) show(LiveGemma.Loading(90))
@@ -147,8 +161,8 @@ class TranslationService private constructor(context: Context) {
                 show(LiveGemma.Ready)
             } catch (e: Throwable) {
                 if (!held(TALK)) return@launch
-                Log.w("Translation", "TranslateGemma", e)
-                show(LiveGemma.Failed(memory = e is NoMemory))
+                Log.w("Translation", "TranslateGemma : ${memory().availMem shr 20} Mo libres", e)
+                show(LiveGemma.Failed(memory = full || e is NoMemory))
             } finally {
                 serving = null
             }
@@ -234,6 +248,7 @@ class TranslationService private constructor(context: Context) {
         const val ENGINE_MT = "bergamot"
         const val ENGINE_LLM = "gemma"
         private const val BATCH = 16
+        private const val ROOM_WAIT_MS = 5_000L
         private const val TALK = "conversation"
         private const val JOB = "retraduction"
 
