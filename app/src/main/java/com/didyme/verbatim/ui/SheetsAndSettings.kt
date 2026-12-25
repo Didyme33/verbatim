@@ -31,6 +31,9 @@ import com.didyme.verbatim.BenchViewModel
 import com.didyme.verbatim.BuildConfig
 import com.didyme.verbatim.ModelUi
 import com.didyme.verbatim.data.Prefs
+import com.didyme.verbatim.engine.ChipGemma
+import com.didyme.verbatim.engine.Translator
+import androidx.compose.foundation.selection.selectable
 import com.didyme.verbatim.engine.AudioDecoder
 import com.didyme.verbatim.engine.LANGUAGE_NAMES
 import com.didyme.verbatim.engine.ModelChoice
@@ -105,6 +108,7 @@ fun ImportSheet(uri: Uri, onDismiss: () -> Unit, onConfirm: (lang: String, auto:
 @Composable
 fun LanguagesScreen(vm: BenchViewModel, onBack: () -> Unit, onLab: () -> Unit) {
     BackHandler(onBack = onBack)
+    val ctx = LocalContext.current
     val models by vm.models.collectAsState()
     fun ui(id: String) = models.firstOrNull { it.spec.id == id }
     val used = models.filter { it.installed }.sumOf { it.spec.sizeBytes }
@@ -135,6 +139,11 @@ fun LanguagesScreen(vm: BenchViewModel, onBack: () -> Unit, onLab: () -> Unit) {
             Card(L("Résumé · Gemma 4 E2B", "Summary · Gemma 4 E2B"), m,
                 L("Résume un enregistrement après coup : réunion, note perso ou conversation, dans la langue de votre choix. Sur le GPU du téléphone, environ une minute.",
                     "Summarizes a recording afterwards: meeting, personal note or conversation, in the language of your choice. About a minute on the phone's GPU."), vm)
+        }
+        models.firstOrNull { it.spec.id == ChipGemma.ID && (it.installed || com.didyme.verbatim.engine.ModelStore.get(ctx).canInstall(it.spec)) }?.let { m ->
+            Card("Conversation · Gemma, Tensor G6", m,
+                L("Traduit les conversations sur la puce Tensor G6 du téléphone, plus vite que TranslateGemma. À choisir dans les Réglages, ou pendant la conversation.",
+                    "Translates conversations on the phone's Tensor G6 chip, faster than TranslateGemma. Choose it in Settings, or during the conversation."), vm)
         }
         models.firstOrNull { it.spec.id == com.didyme.verbatim.engine.Llm.ID }?.let { gemma ->
             Card(L("Précision maximale · TranslateGemma", "Maximum accuracy · TranslateGemma"), gemma,
@@ -313,6 +322,29 @@ private fun InstallAction(m: ModelUi, vm: BenchViewModel, compact: Boolean = fal
     m.error?.let { Text(it, style = Type.Small.copy(fontSize = 11.sp, color = Ink.Busy)) }
 }
 
+/** Un de ceux qui peuvent traduire les conversations ; pas encore installé, il mène à l'écran Langues. */
+@Composable
+private fun Choice(t: Translator, chosen: Translator, m: ModelUi?, text: String, enabled: Boolean, onInstall: () -> Unit, onPick: (Translator) -> Unit) {
+    val missing = m != null && !m.installed
+    val on = t == chosen
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 52.dp)
+            .then(if (missing) Modifier.clickable(role = Role.Button, onClick = onInstall) else Modifier.selectable(selected = on, enabled = enabled, role = Role.RadioButton) { onPick(t) })
+            .padding(vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(t.label, style = Type.Ui.copy(color = if (enabled) Ink.Text else Ink.Muted))
+            Text(text, style = Type.Small.copy(fontSize = 12.sp, lineHeight = 17.sp))
+            if (missing) Text(L("À installer · ", "To install · ") + mo(m!!.spec.sizeBytes) + " →", style = Type.Small.copy(fontSize = 12.sp, color = Ink.Accent))
+        }
+        if (!missing) Box(Modifier.size(20.dp).clip(CircleShape).border(1.5.dp, if (on) Ink.Text else Ink.Border, CircleShape), contentAlignment = Alignment.Center) {
+            if (on) Box(Modifier.size(10.dp).clip(CircleShape).background(Ink.Text))
+        }
+    }
+    HorizontalDivider(color = Ink.Rule)
+}
+
 // --- Réglages -------------------------------------------------------------------------------
 
 @Composable
@@ -353,12 +385,26 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
         Toggle(L("Transcription finale automatique", "Automatic final transcription"), L("Après chaque enregistrement ou import", "After each recording or import"), s.autoFinal) { v -> prefs.update { it.copy(autoFinal = v) } }
         Toggle(L("Seulement en charge", "Only while charging"), L("Garde la batterie pour les longs enregistrements", "Saves battery for long recordings"), s.chargingOnly) { v -> prefs.update { it.copy(chargingOnly = v) } }
         Line(L("Langues et modèles", "Languages and models"), null, mo(models.filter { it.installed }.sumOf { it.spec.sizeBytes }), onLanguages)
-        if (models.any { it.spec.id == com.didyme.verbatim.engine.Llm.ID && it.installed }) {
+        val translation = remember { com.didyme.verbatim.recorder.TranslationService.get(ctx) }
+        val chip = models.firstOrNull { it.spec.id == ChipGemma.ID && (it.installed || translation.store.canInstall(it.spec)) }
+        val precise = models.firstOrNull { it.spec.id == com.didyme.verbatim.engine.Llm.ID }
+        if (chip != null || precise?.installed == true) {
             Section("Conversation")
-            Toggle(L("Traduire avec TranslateGemma", "Translate with TranslateGemma"),
-                L("Traduit sans passer par l'anglais, mais plus lentement que Bergamot. Occupe environ 2,5 Go de mémoire tant que la conversation est ouverte.",
-                    "Translates without going through English, but more slowly than Bergamot. Uses about 2.5 GB of memory while the conversation is open."),
-                s.gemmaTalk) { v -> prefs.update { it.copy(gemmaTalk = v) } }
+            Text(L("Qui traduit au début. On peut changer pendant la conversation.", "Who translates at first. You can switch during the conversation."),
+                style = Type.Small.copy(lineHeight = 19.sp), modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+            val chosen = Translator.of(s.talkEngine).takeIf { it in translation.translators() } ?: Translator.BERGAMOT
+            fun pick(t: Translator) = prefs.update { it.copy(talkEngine = t.code) }
+            chip?.let { m ->
+                val blocked = m.installed && translation.chipBlocked()
+                Choice(Translator.CHIP, chosen, m,
+                    if (blocked) L("Mis de côté après deux arrêts brutaux. Il sera réessayé demain.", "Set aside after two crashes. It will be tried again tomorrow.")
+                    else L("Répond vite, sans passer par l'anglais. Occupe environ 1,3 Go de mémoire.", "Answers fast, without going through English. Uses about 1.3 GB of memory."),
+                    enabled = !blocked, onLanguages, ::pick)
+            }
+            precise?.let { m ->
+                Choice(Translator.GEMMA, chosen, m, L("Fait pour traduire, mais plus lent. Occupe environ 2,5 Go de mémoire.", "Made for translation, but slower. Uses about 2.5 GB of memory."), enabled = true, onLanguages, ::pick)
+            }
+            Choice(Translator.BERGAMOT, chosen, null, L("Le plus léger. Passe par l'anglais pour la plupart des langues.", "The lightest. Goes through English for most languages."), enabled = true, onLanguages, ::pick)
         }
         Section(L("Résumé", "Summary"))
         Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {

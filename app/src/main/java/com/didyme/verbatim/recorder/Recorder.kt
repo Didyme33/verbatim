@@ -73,7 +73,7 @@ data class RecorderState(
  */
 class Recorder private constructor(private val context: Context) {
     private val dao = LibraryDb.get(context).dao()
-    val catalog: List<ModelSpec> = Catalog.parse(context.assets.open("catalog.json").bufferedReader().readText()).filter { it.isAsr }
+    val catalog: List<ModelSpec> = Catalog.load(context).filter { it.isAsr }
     val store = ModelStore.get(context)
     val audioDir = File(context.filesDir, "audio").apply { mkdirs() }
 

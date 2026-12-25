@@ -11,6 +11,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -44,6 +46,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import com.didyme.verbatim.data.Prefs
+import com.didyme.verbatim.engine.Translator
 import com.didyme.verbatim.recorder.Conversation
 import com.didyme.verbatim.recorder.ConversationState
 import com.didyme.verbatim.recorder.LiveGemma
@@ -90,39 +93,41 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
     val scope = rememberCoroutineScope()
     val translation = remember { TranslationService.get(ctx) }
     val live by translation.live.collectAsState()
-    val gemma = settings.gemmaTalk && remember(live) { translation.gemmaInstalled() }
+    val translators = remember(live, s.shown.size) { translation.translators() }
+    val choice = translators.size > 1
+    val engine = (s.engine ?: Translator.of(settings.talkEngine)).takeIf { it in translators } ?: Translator.BERGAMOT
     fun close() { session.close(); onBack() }
     // Rien n'a été dit : rien à demander.
     fun leave() { if (s.said.isEmpty()) close() else { session.pause(); asking = true } }
     BackHandler(onBack = ::leave)
 
     val (mine, theirs) = settings.pair
-    // TranslateGemma n'occupe la mémoire que tant que l'écran se voit : appli en arrière-plan, Android la fermerait
+    // Un Gemma n'occupe la mémoire que tant que l'écran se voit : appli en arrière-plan, Android la fermerait
     // pour la reprendre, et la conversation serait perdue.
-    LifecycleStartEffect(gemma, mine, theirs) {
-        session.gemma(gemma, mine, theirs)
+    LifecycleStartEffect(engine, mine, theirs) {
+        session.hold(engine, mine, theirs)
         onStopOrDispose { }
     }
-    LifecycleStartEffect(Unit) { onStopOrDispose { session.gemma(false, mine, theirs) } }
+    LifecycleStartEffect(Unit) { onStopOrDispose { session.release() } }
     // Ce qui manque, recalculé au retour de l'écran Langues.
     val missingMine = remember(mine, theirs, s.shown.size) { session.missing(mine, theirs) }
     val missingTheirs = remember(mine, theirs, s.shown.size) { session.missing(theirs, mine) }
 
     Column(Modifier.fillMaxSize().background(Ink.Paper).statusBarsPadding().navigationBarsPadding()) {
         Half(
-            side = 1, lang = theirs, other = mine, s = s, signed = gemma, missing = missingTheirs, primary = false,
+            side = 1, lang = theirs, other = mine, s = s, signed = choice, missing = missingTheirs, primary = false,
             modifier = Modifier.weight(1f).fillMaxWidth().graphicsLayer(rotationZ = 180f).background(Ink.Tint),
-            onMic = { session.toggle(1, theirs, mine, settings.speakAloud) }, onReplay = { session.replay(1) }, onLanguages = onLanguages,
+            onMic = { session.toggle(1, theirs, mine, settings.speakAloud, engine) }, onReplay = { session.replay(1) }, onLanguages = onLanguages,
         )
-        val progress = (live as? LiveGemma.Loading)?.percent?.takeIf { gemma }
-        Row(
-            Modifier.fillMaxWidth().height(if (gemma) 84.dp else 60.dp).drawBehind {
+        val progress = (live[engine] as? LiveGemma.Loading)?.percent
+        Column(
+            Modifier.fillMaxWidth().heightIn(min = if (choice) 126.dp else 60.dp).drawBehind {
                 if (progress != null) drawRect(Ink.Accent, Offset(0f, size.height - 3.dp.toPx()), Size(size.width * progress / 100f, 3.dp.toPx()))
-            }.padding(horizontal = 16.dp),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween,
+            }.padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
         ) {
-            BareIconButton(Icons.Close, L("Fermer la conversation", "Close the conversation"), ::leave)
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                BareIconButton(Icons.Close, L("Fermer la conversation", "Close the conversation"), ::leave)
                 Box {
                     Row(
                         Modifier.height(34.dp).clip(RoundedCornerShape(17.dp)).background(Ink.Card).border(1.dp, Ink.Border, RoundedCornerShape(17.dp))
@@ -135,19 +140,24 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
                     }
                     TargetMenu(menu, { menu = false }, mine, theirs, allowNone = false, onPick = { l -> if (l != null) prefs.update { it.withPair(mine = false, l) } }, onInstall = onLanguages)
                 }
-                if (gemma) GemmaStatus(live, writing = s.shown.values.any { it.writing })
+                Box(
+                    Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Switch) { prefs.update { it.copy(speakAloud = !it.speakAloud) } }
+                        .semantics { contentDescription = if (settings.speakAloud) L("Lecture à voix haute activée", "Read aloud on") else L("Lecture à voix haute coupée", "Read aloud off") },
+                    contentAlignment = Alignment.Center,
+                ) { Icon(if (settings.speakAloud) Icons.Speaker else Icons.SpeakerOff, null, Modifier.size(22.dp), tint = if (settings.speakAloud) Ink.Accent else Ink.Muted) }
             }
-            Box(
-                Modifier.size(44.dp).clip(CircleShape).clickable(role = Role.Switch) { prefs.update { it.copy(speakAloud = !it.speakAloud) } }
-                    .semantics { contentDescription = if (settings.speakAloud) L("Lecture à voix haute activée", "Read aloud on") else L("Lecture à voix haute coupée", "Read aloud off") },
-                contentAlignment = Alignment.Center,
-            ) { Icon(if (settings.speakAloud) Icons.Speaker else Icons.SpeakerOff, null, Modifier.size(22.dp), tint = if (settings.speakAloud) Ink.Accent else Ink.Muted) }
+            if (choice) {
+                TranslatorSwitch(translators, engine) { e ->
+                    if (e != engine || live[e] is LiveGemma.Failed) session.use(e, mine, theirs, settings.speakAloud)
+                }
+                TranslatorStatus(live[engine], engine, writing = s.shown.values.any { it.writing } || s.redo && s.working != null, redo = s.redo)
+            }
         }
         HorizontalDivider(color = Ink.Border)
         Half(
-            side = 0, lang = mine, other = theirs, s = s, signed = gemma, missing = missingMine, primary = true,
+            side = 0, lang = mine, other = theirs, s = s, signed = choice, missing = missingMine, primary = true,
             modifier = Modifier.weight(1f).fillMaxWidth(),
-            onMic = { session.toggle(0, mine, theirs, settings.speakAloud) }, onReplay = { session.replay(0) }, onLanguages = onLanguages,
+            onMic = { session.toggle(0, mine, theirs, settings.speakAloud, engine) }, onReplay = { session.replay(0) }, onLanguages = onLanguages,
         )
     }
     if (asking) KeepSheet(
@@ -155,15 +165,34 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
     )
 }
 
-/** Où en est TranslateGemma : il se charge, il est prêt, il traduit, ou Bergamot le remplace. */
+/** Qui traduit : un appui change, et la dernière phrase est reprise (maquette « V-Switch »). */
 @Composable
-private fun GemmaStatus(live: LiveGemma, writing: Boolean) {
-    val (text, busy) = when (live) {
-        is LiveGemma.Loading -> L("TranslateGemma se charge · ${live.percent} %", "TranslateGemma is loading · ${live.percent}%") to true
-        is LiveGemma.Failed -> (if (live.memory) L("Mémoire insuffisante, Bergamot traduit", "Not enough memory, using Bergamot")
-            else L("TranslateGemma en échec, Bergamot traduit", "TranslateGemma failed, using Bergamot")) to true
-        LiveGemma.Ready -> if (writing) L("TranslateGemma traduit…", "TranslateGemma is translating…") to true else L("TranslateGemma est prêt", "TranslateGemma is ready") to false
-        LiveGemma.Off -> "" to false
+private fun TranslatorSwitch(translators: List<Translator>, chosen: Translator, onPick: (Translator) -> Unit) {
+    // En très grands caractères, la rangée défile plutôt que de couper les noms.
+    Row(Modifier.clip(RoundedCornerShape(19.dp)).background(Ink.Card).border(1.dp, Ink.Border, RoundedCornerShape(19.dp)).horizontalScroll(rememberScrollState())) {
+        for (t in translators) {
+            val on = t == chosen
+            Box(
+                Modifier.heightIn(min = 38.dp).clip(RoundedCornerShape(19.dp)).background(if (on) Ink.Text else Color.Transparent)
+                    .selectable(selected = on, role = Role.RadioButton) { onPick(t) }.padding(horizontal = 14.dp),
+                contentAlignment = Alignment.Center,
+            ) { Text(t.short, style = Type.Ui.copy(fontSize = 13.sp, color = if (on) Ink.Paper else Ink.Text), maxLines = 1) }
+        }
+    }
+}
+
+/** Où en est celui qu'on a choisi : il se charge, il est prêt, il traduit, ou Bergamot le remplace. */
+@Composable
+private fun TranslatorStatus(live: LiveGemma?, chosen: Translator, writing: Boolean, redo: Boolean) {
+    val (text, busy) = when {
+        live is LiveGemma.Failed -> (if (live.memory) L("Mémoire insuffisante, Bergamot traduit", "Not enough memory, using Bergamot")
+            else L("En échec, Bergamot traduit", "Failed, using Bergamot")) to true
+        live is LiveGemma.Loading -> (live.percent?.let { L("Se charge · $it %", "Loading · $it%") } ?: L("Se charge…", "Loading…")).let {
+            if (redo) it.removeSuffix("…") + L(", puis reprend la phrase", ", then redoes the sentence") else it
+        } to true
+        writing -> L("Traduit…", "Translating…") to true
+        live == LiveGemma.Ready || chosen == Translator.BERGAMOT -> L("Prêt", "Ready") to false
+        else -> "" to false
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         if (writing) Box(Modifier.size(7.dp).clip(CircleShape).background(Ink.Accent))
@@ -230,7 +259,7 @@ private fun Half(
             }
             // Le nom seul en face, dont les libellés ne sont pas traduits.
             if (turn != null && signed && !turn.writing) {
-                val by = if (turn.engine == TranslationService.ENGINE_LLM) "TranslateGemma" else "Bergamot"
+                val by = Translator.of(turn.engine).label
                 Text(if (side == 0) L("Traduit par $by", "Translated by $by") else by, style = Type.Small.copy(fontSize = 12.sp))
             }
             when {

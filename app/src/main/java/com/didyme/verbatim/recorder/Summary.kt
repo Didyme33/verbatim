@@ -59,7 +59,7 @@ class SummaryService private constructor(context: Context) {
     private val app = context.applicationContext
     private val dao = LibraryDb.get(context).dao()
     private val prefs = Prefs.get(context)
-    private val models: List<ModelSpec> = Catalog.parse(context.assets.open("catalog.json").bufferedReader().readText())
+    private val models: List<ModelSpec> = Catalog.load(context)
     val store = ModelStore.get(context)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val thread = Executors.newSingleThreadExecutor { Thread(it, "summary") }.asCoroutineDispatcher()

@@ -25,6 +25,8 @@ import java.util.concurrent.CopyOnWriteArrayList
 class ModelStore private constructor(private val ctx: Context) {
     private val root = File(ctx.filesDir, "models")
     @Volatile private var inReserve: Set<String> = emptySet()
+    /** Les modèles que Réserve connaît, installés ou non. */
+    @Volatile private var known: Set<String> = emptySet()
     private val lent = HashSet<String>()
     private val hooked = HashSet<String>()
     private val listeners = CopyOnWriteArrayList<() -> Unit>()
@@ -44,6 +46,12 @@ class ModelStore private constructor(private val ctx: Context) {
     /** Relit la liste des modèles de Réserve (appelé aussi quand Réserve prévient). */
     fun refresh() {
         inReserve = Reserve.installed(ctx)
+        known = try {
+            ctx.contentResolver.query(Reserve.MODELS, null, null, null, null)?.use { c ->
+                val id = c.getColumnIndexOrThrow("id")
+                buildSet { while (c.moveToNext()) add(c.getString(id)) }
+            }.orEmpty()
+        } catch (_: Exception) { emptySet() }
         synchronized(lent) { lent.clear() } // un modèle réinstallé doit être emprunté à nouveau
     }
 
@@ -65,6 +73,8 @@ class ModelStore private constructor(private val ctx: Context) {
     fun isLocal(model: ModelSpec) = File(localDir(model), ".ok").exists()
     fun inReserve(model: ModelSpec) = model.id in inReserve
     fun isInstalled(model: ModelSpec) = isLocal(model) || inReserve(model)
+    /** Peut-on le proposer ? Une version plus ancienne de Réserve ignore les modèles récents : elle ne saurait pas les installer. */
+    fun canInstall(model: ModelSpec) = if (reserveAvailable()) model.id in known else com.didyme.verbatim.BuildConfig.AUTONOMOUS
 
     /** Le dossier du modèle, réel ou prêté (`/reserve/<id>`). À n'appeler que sur un modèle installé. */
     fun dir(model: ModelSpec): File = if (isLocal(model)) localDir(model) else File(lend(model))
@@ -112,7 +122,7 @@ class ModelStore private constructor(private val ctx: Context) {
         "asr" -> "Transcription"
         "mt" -> "Traduction"
         "tts", "tts-data" -> "Lecture à voix haute"
-        else -> if (m.id.startsWith("translategemma")) "Traduction précise" else "Résumé"
+        else -> if (m.id.startsWith("translategemma")) "Traduction précise" else if (m.id == ChipGemma.ID) "Conversation" else "Résumé"
     }
 
     companion object {

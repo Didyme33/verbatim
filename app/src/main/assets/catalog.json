@@ -5841,5 +5841,39 @@
     "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/ee5aff3ceb300961612fa38b314dd4ff8dfabea0/gemma-4-E2B-it.litertlm"
    }
   ]
+ },
+ {
+  "id": "gemma-4-e2b-g6",
+  "name": "Gemma 4 E2B · Tensor G6",
+  "kind": "llm",
+  "engine": "litert",
+  "languages": [
+   "fr",
+   "en",
+   "es",
+   "de",
+   "it",
+   "pt",
+   "nl",
+   "pl",
+   "cs",
+   "sk",
+   "uk",
+   "ru",
+   "zh"
+  ],
+  "forcedLanguage": false,
+  "streaming": false,
+  "soc": "Tensor G6",
+  "sizeBytes": 3453960202,
+  "files": [
+   {
+    "role": "model",
+    "path": "gemma-4-E2B-it_Google_Tensor_G6.litertlm",
+    "size": 3453960202,
+    "sha256": "d6cbe8d625f4965a8c32565f65ae774d19598d0d967a4c2101a7e04988daaf58",
+    "url": "https://huggingface.co/litert-community/gemma-4-E2B-it-litert-lm/resolve/c6a1202a829ddd234650c1adaebfa7215c935c8b/gemma-4-E2B-it_Google_Tensor_G6.litertlm"
+   }
+  ]
  }
 ]

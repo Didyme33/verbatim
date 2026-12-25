@@ -58,7 +58,7 @@ data class SegmentRow(
 
 /**
  * Traduction d'un segment dans une langue. Effacée avec son segment (passe finale relancée,
- * enregistrement supprimé) ; [engine] = "bergamot" ou "gemma" (précision maximale).
+ * enregistrement supprimé) ; [engine] = Translator.code : "bergamot", "gemma" (TranslateGemma) ou "gemma-g6" (Gemma sur le Tensor G6).
  */
 @Entity(
     tableName = "translation",

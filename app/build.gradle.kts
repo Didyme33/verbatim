@@ -33,8 +33,8 @@ android {
         applicationId = "com.didyme.verbatim"
         minSdk = 29
         targetSdk = 35
-        versionCode = 27
-        versionName = "0.16.1"
+        versionCode = 28
+        versionName = "0.17.0"
 
         // arm64 pour le Pixel, x86_64 pour l'émulateur.
         // `-Ppixel` : arm64 seul, pour l'APK envoyé au téléphone.
@@ -121,6 +121,8 @@ dependencies {
 
     // LiteRT-LM (Google AI Edge, Apache 2.0) : résumés Gemma sur CPU ou GPU. Sans Play Services ni réseau.
     implementation("com.google.ai.edge.litertlm:litertlm-android:0.20.1")
+    // Le Tensor G6 : même version de LiteRT que celle de LiteRT-LM 0.20.1.
+    implementation("com.google.ai.edge.litert:litert-npu-runtime-google-tensor:2.4.1")
 
     // sherpa-onnx (k2-fsa), AAR officiel de la release v1.13.8 : onnxruntime + JNI + API Kotlin.
     implementation(files("libs/sherpa-onnx-1.13.8.aar"))

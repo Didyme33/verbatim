@@ -43,6 +43,7 @@ import com.didyme.verbatim.engine.Chinese
 import com.didyme.verbatim.engine.LANGUAGE_NAMES
 import com.didyme.verbatim.engine.ModelChoice
 import com.didyme.verbatim.engine.Peaks
+import com.didyme.verbatim.engine.Translator
 import com.didyme.verbatim.recorder.Processor
 import com.didyme.verbatim.recorder.Recorder
 import com.didyme.verbatim.recorder.TranslationService
@@ -245,8 +246,8 @@ private fun RecordingPlayer(id: Long, startAtMs: Long?, onBack: () -> Unit, onLa
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Icon(Icons.Arrow, null, Modifier.size(14.dp), tint = Ink.Text)
-                            val engine = if (trans.any { it.engine == TranslationService.ENGINE_LLM }) "TranslateGemma" else "Bergamot"
-                            Text("${langName(target)} · ${if (filling) L("traduction…", "translating…") else engine}", style = Type.Ui.copy(fontSize = 13.sp))
+                            val engine = listOf(Translator.GEMMA, Translator.CHIP).firstOrNull { e -> trans.any { it.engine == e.code } } ?: Translator.BERGAMOT
+                            Text("${langName(target)} · ${if (filling) L("traduction…", "translating…") else engine.label}", style = Type.Ui.copy(fontSize = 13.sp))
                             Icon(Icons.ChevronDown, null, Modifier.size(14.dp), tint = Ink.Text)
                         }
                         TargetMenu(targetMenu, { targetMenu = false }, r.language, target, allowNone = true, onPick = ::setTarget, onInstall = onLanguages, includeSource = mixed)

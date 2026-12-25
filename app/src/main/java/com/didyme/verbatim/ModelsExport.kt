@@ -26,7 +26,7 @@ import java.io.FileNotFoundException
  * - `call("release", id)` : efface la copie locale, si Réserve a bien le modèle.
  */
 class ModelsExport : ContentProvider() {
-    private val catalog: List<ModelSpec> by lazy { Catalog.parse(context!!.assets.open("catalog.json").bufferedReader().readText()) }
+    private val catalog: List<ModelSpec> by lazy { Catalog.load(context!!) }
     private fun store() = ModelStore.get(context!!)
 
     override fun onCreate() = true

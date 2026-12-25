@@ -126,7 +126,7 @@ data class FileUi(
 
 class BenchViewModel(app: Application) : AndroidViewModel(app) {
     /** Tous les modèles téléchargeables (transcription, traduction, voix…). */
-    val allModels: List<ModelSpec> = Catalog.parse(app.assets.open("catalog.json").bufferedReader().readText())
+    val allModels: List<ModelSpec> = Catalog.load(app)
     /** Modèles de transcription seulement : Labo, langues, enregistreur. */
     val catalog: List<ModelSpec> = allModels.filter { it.isAsr }
     private val store = ModelStore.get(app)

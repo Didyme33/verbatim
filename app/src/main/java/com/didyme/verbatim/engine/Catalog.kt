@@ -1,5 +1,7 @@
 package com.didyme.verbatim.engine
 
+import android.content.Context
+import android.os.Build
 import org.json.JSONArray
 
 /** Un fichier d'un modèle : rôle dans la config sherpa-onnx, URL, taille et empreinte attendues. */
@@ -20,12 +22,20 @@ data class ModelSpec(
     val streaming: Boolean,
     val sizeBytes: Long,
     val files: List<ModelFile>,
+    /** Fait pour une seule puce (« Tensor G6 ») ; null : pour tous les téléphones. */
+    val soc: String? = null,
 ) {
     fun file(role: String): ModelFile = files.first { it.role == role }
     val isAsr get() = kind == "asr"
 }
 
 object Catalog {
+    /** Le catalogue de Verbatim, sans les modèles faits pour une autre puce que celle du téléphone. */
+    fun load(context: Context): List<ModelSpec> =
+        forDevice(parse(context.assets.open("catalog.json").bufferedReader().use { it.readText() }), if (Build.VERSION.SDK_INT >= 31) Build.SOC_MODEL else "")
+
+    fun forDevice(all: List<ModelSpec>, soc: String) = all.filter { it.soc == null || it.soc == soc }
+
     fun parse(json: String): List<ModelSpec> {
         val arr = JSONArray(json)
         return (0 until arr.length()).map { i ->
@@ -45,12 +55,16 @@ object Catalog {
                     val f = files.getJSONObject(it)
                     ModelFile(f.getString("role"), f.getString("path"), f.getString("url"), f.getLong("size"), f.getString("sha256"))
                 },
+                soc = o.optString("soc").ifEmpty { null },
             )
         }
     }
 }
 
 val LANGUAGE_NAMES: Map<String, String> get() = if (com.didyme.verbatim.Lang.french) NAMES_FR else NAMES_EN
+
+/** En français et en minuscules, pour les consignes données à Gemma. */
+fun frenchName(code: String) = NAMES_FR.getValue(code).lowercase()
 
 private val NAMES_FR = mapOf(
     "fr" to "Français", "en" to "Anglais", "es" to "Espagnol", "de" to "Allemand", "it" to "Italien", "pt" to "Portugais",

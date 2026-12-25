@@ -19,10 +19,12 @@ import com.didyme.verbatim.engine.ModelChoice
 import com.didyme.verbatim.engine.SAMPLE_RATE
 import com.didyme.verbatim.engine.Segmenter
 import com.didyme.verbatim.engine.SpeechEngine
+import com.didyme.verbatim.engine.Translator
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import java.io.Closeable
 import java.text.SimpleDateFormat
@@ -31,7 +33,7 @@ import java.util.concurrent.Executors
 
 /**
  * Ce qu'une moitié d'écran affiche : la dernière phrase de l'autre, traduite pour elle (en [lang]), et l'original.
- * [writing] : TranslateGemma est en train de l'écrire.
+ * [writing] : un Gemma est en train de l'écrire.
  */
 data class Turn(val translated: String, val original: String, val lang: String, val engine: String = TranslationService.ENGINE_MT, val writing: Boolean = false)
 
@@ -57,6 +59,9 @@ fun toKeep(said: List<Said>, title: (Long) -> String): Pair<Recording, List<Kept
     }
 }
 
+/** La phrase que [who] doit reprendre : la dernière, sauf si elle est déjà de lui. */
+fun toRedo(said: List<Said>, who: Translator): Said? = said.lastOrNull()?.takeIf { it.engine != who.code }
+
 data class ConversationState(
     /** Côté qui parle (0 = moi, en bas ; 1 = l'interlocuteur, en haut), ou null. */
     val listening: Int? = null,
@@ -68,12 +73,16 @@ data class ConversationState(
     /** Tout ce qui a été dit, dans l'ordre : en mémoire seulement, tant qu'on n'a pas choisi de le garder. */
     val said: List<Said> = emptyList(),
     val error: String? = null,
+    /** Qui traduit, si on l'a changé pendant la conversation ; null : celui des Réglages. */
+    val engine: Translator? = null,
+    /** On vient de changer : la dernière phrase attend d'être reprise par [engine]. */
+    val redo: Boolean = false,
 )
 
 /**
  * Mode conversation, face à face : chacun touche son micro et parle dans sa langue ; la fin de
  * phrase est détectée au silence (Silero VAD, 1 s) ou par un second appui. La phrase est
- * transcrite (Parakeet), traduite (Bergamot, ou TranslateGemma si les réglages le demandent) puis lue à voix haute pour l'autre (Piper).
+ * transcrite (Parakeet), traduite (voir [Translator]) puis lue à voix haute pour l'autre (Piper).
  *
  * Les voix ne sont jamais enregistrées. Le texte reste en mémoire jusqu'à la fermeture, où l'on choisit de
  * le garder ([keep]) ou non. La conversation est unique et survit à l'écran ([open]) : passer par l'écran
@@ -94,6 +103,9 @@ class Conversation private constructor(private val context: Context) : Closeable
     @Volatile private var quiet = false
     /** Numéro de la prise de parole : la fin d'une ancienne (voix coupée) ne touche pas à l'état de la suivante. */
     @Volatile private var serial = 0
+    /** La reprise de la dernière phrase par un autre moteur ([use]). */
+    private var again: Job? = null
+    @Volatile private var agains = 0
 
     /** Ce qui manque pour qu'une phrase dite en [from] arrive à l'autre en [to] (transcription et traduction). */
     fun missing(from: String, to: String): List<String> = buildList {
@@ -102,16 +114,18 @@ class Conversation private constructor(private val context: Context) : Closeable
     }
 
     /** Touché du micro d'un côté : commence à écouter, ou termine la phrase en cours. */
-    fun toggle(side: Int, from: String, to: String, speakAloud: Boolean) {
+    fun toggle(side: Int, from: String, to: String, speakAloud: Boolean, engine: Translator) {
         val s = _state.value
         if (s.listening == side) { stopRequested = true; return }
         if (s.listening != null || s.working != null) return
+        // On passe à la suite : l'ancienne phrase n'est plus à reprendre.
+        again?.cancel()
         voice.stop()
         stopRequested = false
         quiet = false
         val mine = ++serial
         val startMs = System.currentTimeMillis()
-        _state.update { it.copy(listening = side, error = null, level = 0f) }
+        _state.update { it.copy(listening = side, error = null, level = 0f, redo = false) }
         capture = scope.launch {
             try {
                 val audio = listen()
@@ -120,8 +134,8 @@ class Conversation private constructor(private val context: Context) : Closeable
                 if (audio.size < SAMPLE_RATE / 4) return@launch
                 val text = transcribe(audio, from)
                 if (text.isBlank()) return@launch
-                val (out, engine) = translate(text, from, to, 1 - side)
-                _state.update { it.copy(shown = it.shown + ((1 - side) to Turn(out, text, to, engine)), said = it.said + Said(side, from, text, to, out, startMs, endMs, engine)) }
+                val (out, by) = translate(text, from, to, 1 - side, _state.value.engine ?: engine)
+                _state.update { it.copy(shown = it.shown + ((1 - side) to Turn(out, text, to, by.code)), said = it.said + Said(side, from, text, to, out, startMs, endMs, by.code)) }
                 _state.update { it.copy(working = null) }
                 if (speakAloud && !quiet && voice.canSpeak(to)) voice.say(out, to)
             } catch (e: CancellationException) {
@@ -134,21 +148,82 @@ class Conversation private constructor(private val context: Context) : Closeable
         }
     }
 
-    /** La traduction et le moteur qui l'a faite : TranslateGemma s'il est prêt (la phrase s'écrit pour [reader]), sinon Bergamot. */
-    private suspend fun translate(text: String, from: String, to: String, reader: Int): Pair<String, String> {
-        val before = _state.value.shown[reader]
-        fun show(t: Turn?) = _state.update { it.copy(shown = if (t == null) it.shown - reader else it.shown + (reader to t)) }
-        if (translation.live.value == LiveGemma.Ready) {
-            show(Turn("", text, to, TranslationService.ENGINE_LLM, writing = true))
-            translation.translateLive(text, from, to) { show(Turn(it, text, to, TranslationService.ENGINE_LLM, writing = true)) }
-                ?.let { return it to TranslationService.ENGINE_LLM }
-            show(before)
+    /** La traduction et celui qui l'a faite : [chosen] s'il est prêt (la phrase s'écrit pour [reader]), sinon un autre ([Translator.serving]). */
+    private suspend fun translate(text: String, from: String, to: String, reader: Int, chosen: Translator): Pair<String, Translator> {
+        val live = translation.live.value
+        val who = Translator.serving(chosen, live.filterValues { it == LiveGemma.Ready }.keys, live[chosen] is LiveGemma.Loading)
+        if (who != Translator.BERGAMOT) {
+            val before = _state.value.shown[reader]
+            show(reader, Turn("", text, to, who.code, writing = true))
+            write(who, text, from, to, reader)?.let { return it to who }
+            show(reader, before)
         }
-        return translation.translate(listOf(text), from, to).first() to TranslationService.ENGINE_MT
+        return translation.translate(listOf(text), from, to).first() to Translator.BERGAMOT
     }
 
-    /** TranslateGemma pour les langues [a] et [b], ou la mémoire rendue ([on] faux). */
-    fun gemma(on: Boolean, a: String, b: String) { if (on) translation.holdLive(a, b) else translation.releaseLive() }
+    private fun show(reader: Int, t: Turn?) = _state.update { it.copy(shown = if (t == null) it.shown - reader else it.shown + (reader to t)) }
+
+    /** La phrase s'écrit sous les yeux de [reader] ; null si [who] n'est pas allé au bout. */
+    private suspend fun write(who: Translator, text: String, from: String, to: String, reader: Int) =
+        translation.translateLive(who, text, from, to) { show(reader, Turn(it, text, to, who.code, writing = true)) }
+
+    /** [who] pour les langues [a] et [b], gardé tant que l'écran se voit. */
+    fun hold(who: Translator, a: String, b: String) = translation.holdLive(who, a, b)
+
+    /** L'écran ne se voit plus : la mémoire des Gemma est rendue. */
+    fun release() = translation.releaseLive()
+
+    /**
+     * Change celui qui traduit, pour cette conversation. On change souvent parce qu'une phrase n'a pas été comprise :
+     * [who] reprend la dernière dès qu'il est prêt, à moins qu'on ne se remette à parler avant.
+     */
+    fun use(who: Translator, mine: String, theirs: String, speakAloud: Boolean) {
+        again?.cancel()
+        val n = ++agains
+        quiet = false
+        translation.retry(who)
+        translation.holdLive(who, mine, theirs)
+        _state.update { it.copy(engine = who, redo = toRedo(it.said, who) != null || it.working != null) }
+        again = scope.launch {
+            try {
+                if (who != Translator.BERGAMOT && translation.live.first { it[who] is LiveGemma.Ready || it[who] is LiveGemma.Failed }[who] is LiveGemma.Failed) return@launch
+                // La phrase en cours finit d'abord d'être traduite par l'ancien.
+                _state.first { it.listening == null && it.working == null }
+                val last = toRedo(_state.value.said, who) ?: return@launch
+                redo(last, who, speakAloud)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                _state.update { it.copy(error = e.message ?: e.toString()) }
+            } finally {
+                if (agains == n) _state.update { it.copy(redo = false) }
+            }
+        }
+    }
+
+    private suspend fun redo(last: Said, who: Translator, speakAloud: Boolean) {
+        val reader = 1 - last.side
+        val mine = ++serial
+        voice.stop()
+        val before = _state.value.shown[reader]
+        _state.update { it.copy(working = last.side, error = null) }
+        try {
+            val out = if (who == Translator.BERGAMOT) translation.translate(listOf(last.text), last.lang, last.to).first()
+                else write(who, last.text, last.lang, last.to, reader)
+            // Pas allé au bout : l'ancienne traduction reste.
+            if (out == null) { show(reader, before); return }
+            _state.update { s ->
+                s.copy(shown = s.shown + (reader to Turn(out, last.text, last.to, who.code)), said = s.said.map { if (it === last) it.copy(translated = out, engine = who.code) else it })
+            }
+            _state.update { it.copy(working = null, redo = false) }
+            if (speakAloud && !quiet && voice.canSpeak(last.to)) voice.say(out, last.to)
+        } catch (e: Throwable) {
+            if (_state.value.shown[reader]?.writing == true) show(reader, before)
+            throw e
+        } finally {
+            if (serial == mine) _state.update { it.copy(working = null) }
+        }
+    }
 
     /** Relit le dernier message destiné à [side], dans la langue où il a été traduit. */
     fun replay(side: Int) {
@@ -167,6 +242,7 @@ class Conversation private constructor(private val context: Context) : Closeable
     suspend fun keep(): Boolean {
         pause()
         capture?.join()
+        again?.cancelAndJoin()
         val said = _state.value.said
         if (said.isEmpty()) return true
         return try {

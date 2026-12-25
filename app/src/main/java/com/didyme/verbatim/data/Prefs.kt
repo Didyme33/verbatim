@@ -1,6 +1,7 @@
 package com.didyme.verbatim.data
 
 import android.content.Context
+import com.didyme.verbatim.engine.Translator
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -24,8 +25,8 @@ data class Settings(
     val conversationLang: String = "en",
     /** Mode conversation : lire chaque traduction à voix haute. */
     val speakAloud: Boolean = true,
-    /** Mode conversation : traduire avec TranslateGemma, s'il est installé. */
-    val gemmaTalk: Boolean = false,
+    /** Mode conversation : qui traduit au début (Translator.code), s'il est installé. */
+    val talkEngine: String = Translator.BERGAMOT.code,
     /** Voix préférée par langue (id du catalogue), sinon la voix par défaut. */
     val voices: Map<String, String> = emptyMap(),
     /** Résumé : calcul sur le GPU (rapide) ou le CPU (plus lent, plus sûr pour les chiffres). */
@@ -65,7 +66,8 @@ class Prefs private constructor(context: Context) {
         conversationMine = sp.getString("conversationMine", null),
         conversationLang = sp.getString("conversationLang", "en")!!,
         speakAloud = sp.getBoolean("speakAloud", true),
-        gemmaTalk = sp.getBoolean("gemmaTalk", false),
+        // Avant la 0.17.0, une simple coche pour TranslateGemma.
+        talkEngine = sp.getString("talkEngine", null) ?: (if (sp.getBoolean("gemmaTalk", false)) Translator.GEMMA else Translator.BERGAMOT).code,
         summaryGpu = sp.getBoolean("summaryGpu", true),
         summaryKind = sp.getString("summaryKind", "MEETING")!!,
         uiLang = sp.getString("uiLang", "auto")!!,
@@ -76,7 +78,7 @@ class Prefs private constructor(context: Context) {
         val s = f(_settings.value)
         sp.edit().putString("language", s.language).putBoolean("autoLanguage", s.autoLanguage).putBoolean("autoFinal", s.autoFinal).putBoolean("chargingOnly", s.chargingOnly).putString("theme", s.theme)
             .putString("translateTo", s.translateTo).putString("conversationMine", s.conversationMine).putString("conversationLang", s.conversationLang).putBoolean("speakAloud", s.speakAloud)
-            .putBoolean("gemmaTalk", s.gemmaTalk)
+            .putString("talkEngine", s.talkEngine)
             .putString("voices", s.voices.entries.joinToString(",") { "${it.key}=${it.value}" })
             .putBoolean("summaryGpu", s.summaryGpu).putString("summaryKind", s.summaryKind)
             .putString("uiLang", s.uiLang).apply()
