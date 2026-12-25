@@ -208,13 +208,13 @@ class Recorder private constructor(private val context: Context) {
         // Hors de la portée annulée par stop() : le live doit finir l'audio déjà capté.
         val live = scope.launch(infer) {
             val engine: SpeechEngine? = model?.let {
-                runCatching { Engines.create(it, store, language, ModelChoice.THREADS) }
+                runCatching { if (detect) Engines.detecting(it, installed(), store, ModelChoice.THREADS) else Engines.create(it, store, language, ModelChoice.THREADS) }
                     .onFailure { e -> _state.update { s -> s.copy(error = L("Live indisponible : ", "Live text unavailable: ") + e) } }.getOrNull()
             }
             if (engine == null) { for (x in audio) queued.addAndGet(-x.size.toLong()); return@launch }
             _state.update { it.copy(liveReady = true) }
             try {
-            val t = if (detect && engine is com.didyme.verbatim.engine.OfflineEngine) {
+            val t = if (detect) {
                 val kroko = installed()
                 com.didyme.verbatim.engine.AutoLive(context.assets, engine, language) { l ->
                     kroko.firstOrNull { it.id == "kroko-$l" }?.let { Engines.create(it, store, l, ModelChoice.THREADS) as com.didyme.verbatim.engine.StreamingEngine }

@@ -21,7 +21,8 @@ object SummaryText {
             paras = ArrayList(); bullets = ArrayList()
         }
         for (raw in text.lines()) {
-            val line = raw.trim()
+            // Deux-points chinois : le même rôle.
+            val line = raw.trim().let { l -> if (l.substringBefore('：').trim() in names) l.replaceFirst('：', ':') else l }
             if (line.isEmpty()) continue
             val head = line.substringBefore(':').trim().trimEnd(' ').lowercase()
             val idx = names.indexOf(head)

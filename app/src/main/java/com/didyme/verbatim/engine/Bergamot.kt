@@ -25,19 +25,27 @@ class Bergamot(private val store: ModelStore, private val models: List<ModelSpec
     fun translate(texts: List<String>, src: String, tgt: String): List<String> {
         if (texts.isEmpty()) return emptyList()
         val route = route(src, tgt) ?: error(L("Modèle de traduction manquant pour $src→$tgt", "Translation model missing for $src→$tgt"))
-        val arr = texts.toTypedArray()
-        return when (route.size) {
-            0 -> texts
-            1 -> nativeTranslate(service, load(route[0]), arr).toList()
-            else -> nativePivot(service, load(route[0]), load(route[1]), arr).toList()
-        }
+        if (route.isEmpty()) return texts
+        // Depuis le chinois : une phrase à la fois, puis on recolle chaque texte.
+        val parts = if (src == Chinese.CODE) texts.map { Chinese.sentences(it).ifEmpty { listOf(it) } } else texts.map(::listOf)
+        val all = parts.flatten()
+        // Les formules de politesse isolées ont leur lexique ; le reste va au moteur.
+        val known = all.map { Formulas.translate(it, src, tgt) }
+        val rest = all.filterIndexed { i, _ -> known[i] == null }.toTypedArray()
+        val done = if (rest.isEmpty()) emptyArray() else if (route.size == 1) nativeTranslate(service, load(route[0]), rest)
+            else nativePivot(service, load(route[0]), load(route[1]), rest)
+        var next = 0
+        val out = all.mapIndexed { i, t -> known[i] ?: Formulas.once(t, done[next++].trim()) }
+        var at = 0
+        val joined = parts.map { p -> (0 until p.size).joinToString(" ") { out[at++] } }
+        return if (tgt == Chinese.CODE) joined.map(Chinese::tidy) else joined
     }
 
     private fun load(m: ModelSpec): Long = loaded.getOrPut(m.id) {
         // Config Marian/Bergamot en YAML ; mêmes réglages que Firefox (glouton, int8, shortlist).
         val yaml = """
             models: [${store.path(m, "model")}]
-            vocabs: [${store.path(m, "vocab")}, ${store.path(m, "vocab")}]
+            vocabs: [${store.path(m, "vocab")}, ${store.path(m, if (m.files.any { it.role == "vocab-target" }) "vocab-target" else "vocab")}]
             shortlist: [${store.path(m, "shortlist")}, false]
             beam-size: 1
             normalize: 1.0

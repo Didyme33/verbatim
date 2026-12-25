@@ -13,7 +13,6 @@ import com.didyme.verbatim.data.SegmentRow
 import com.didyme.verbatim.engine.AudioDecoder
 import com.didyme.verbatim.engine.Engines
 import com.didyme.verbatim.engine.ModelChoice
-import com.didyme.verbatim.engine.OfflineEngine
 import com.didyme.verbatim.engine.OpusWriter
 import com.didyme.verbatim.engine.PcmSpool
 import com.didyme.verbatim.engine.SAMPLE_RATE
@@ -187,7 +186,7 @@ class Processor private constructor(private val context: Context) {
         val ids = ArrayList<Long>()
         repeat(done.size) { ids += done[it].id }
         withContext(infer) {
-            val engine = Engines.create(model, recorder.store, r.language, ModelChoice.THREADS) as OfflineEngine
+            val engine = if (detect) Engines.detecting(model, installed, recorder.store, ModelChoice.THREADS) else Engines.create(model, recorder.store, r.language, ModelChoice.THREADS)
             try {
                 val pass = SegmentedLive(context.assets, engine, maxSpeechSec = 20f)
                 val offset = skip.toDouble() / SAMPLE_RATE

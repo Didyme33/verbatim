@@ -78,7 +78,7 @@ class Summarizer(private val llm: ChatModel) {
 
     private fun split(text: String, budget: Int): List<String> {
         if (llm.countTokens(text) <= budget) return listOf(text)
-        val mid = text.lastIndexOf(' ', text.length / 2).takeIf { it > 0 } ?: (text.length / 2)
+        val mid = text.lastIndexOf(' ', text.length / 2).takeIf { it > 0 } ?: (text.lastIndexOf('。', text.length / 2) + 1).takeIf { it > 0 } ?: (text.length / 2)
         return split(text.substring(0, mid), budget) + split(text.substring(mid).trim(), budget)
     }
 
@@ -107,6 +107,7 @@ class Summarizer(private val llm: ChatModel) {
             "sk" to listOf("Zhrnutie", "Hlavné body", "Rozhodnutia", "Úlohy", "Názov", "Urobiť", "Témy", "Zhody a nezhody", "Ďalšie kroky"),
             "uk" to listOf("Підсумок", "Ключові моменти", "Рішення", "Завдання", "Назва", "Зробити", "Теми", "Згода та розбіжності", "Подальші кроки"),
             "ru" to listOf("Краткое содержание", "Ключевые моменты", "Решения", "Задачи", "Название", "Сделать", "Темы", "Согласие и разногласия", "Дальнейшие шаги"),
+            "zh" to listOf("摘要", "要点", "决定", "行动事项", "标题", "待办事项", "话题", "共识与分歧", "后续步骤"),
         )
 
         /**
@@ -118,7 +119,7 @@ class Summarizer(private val llm: ChatModel) {
             "fr" to ("Vous" to "L'autre personne"), "en" to ("You" to "The other person"), "es" to ("Usted" to "La otra persona"),
             "de" to ("Sie" to "Die andere Person"), "it" to ("Lei" to "L'altra persona"), "pt" to ("Você" to "A outra pessoa"),
             "nl" to ("U" to "De andere persoon"), "pl" to ("Ty" to "Druga osoba"), "cs" to ("Vy" to "Druhá osoba"),
-            "sk" to ("Vy" to "Druhá osoba"), "uk" to ("Ви" to "Інша особа"), "ru" to ("Вы" to "Собеседник"),
+            "sk" to ("Vy" to "Druhá osoba"), "uk" to ("Ви" to "Інша особа"), "ru" to ("Вы" to "Собеседник"), "zh" to ("您" to "对方"),
         )
 
         /** Une phrase de conversation, précédée de qui l'a dite ([side] 0 = le lecteur du résumé). */

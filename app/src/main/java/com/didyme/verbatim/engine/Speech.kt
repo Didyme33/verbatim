@@ -14,7 +14,8 @@ import java.io.File
 /**
  * Synthèse vocale hors ligne : voix Piper (VITS) via sherpa-onnx — plusieurs par langue
  * (`piper-<lang>` = voix par défaut, `piper-<lang>-<nom>` = les autres) — plus les données de
- * prononciation espeak-ng communes (`espeak-ng-data`).
+ * prononciation espeak-ng communes (`espeak-ng-data`). Les voix chinoises s'en passent : elles ont
+ * leur propre lexique, et des règles pour lire dates et nombres.
  * Une seule voix chargée à la fois (65 à 80 Mo). Appels bloquants, hors du thread UI.
  */
 class Speech(private val store: ModelStore, private val models: List<ModelSpec>) : Closeable {
@@ -33,24 +34,24 @@ class Speech(private val store: ModelStore, private val models: List<ModelSpec>)
         return installed.firstOrNull { it.id == preferred } ?: installed.firstOrNull()
     }
 
-    fun canSpeak(lang: String, preferred: String? = null) = voice(lang, preferred) != null && espeak() != null
+    fun canSpeak(lang: String, preferred: String? = null) = voice(lang, preferred)?.let { !needsEspeak(it) || espeak() != null } == true
 
     /** Les modèles à installer pour parler [lang] (vide s'il ne manque rien) : la voix par défaut si aucune n'est installée. */
     fun missing(lang: String, preferred: String? = null): List<ModelSpec> =
-        listOfNotNull(models.firstOrNull { it.id == ESPEAK }, voice(lang, preferred) ?: voices(lang).firstOrNull())
-            .filterNot(store::isInstalled)
+        needed(models, voice(lang, preferred) ?: voices(lang).firstOrNull()).filterNot(store::isInstalled)
 
     private fun load(v: ModelSpec): OfflineTts {
         if (ttsVoice == v.id) tts?.let { return it }
         unload()
-        val data = File(store.dir(espeak() ?: error(L("espeak-ng-data non installé", "espeak-ng-data not installed"))), "espeak-ng-data").absolutePath
         val vits = OfflineTtsVitsModelConfig().apply {
             model = store.path(v, "model")
             tokens = store.path(v, "tokens")
-            dataDir = data
+            if (needsEspeak(v)) dataDir = File(store.dir(espeak() ?: error(L("espeak-ng-data non installé", "espeak-ng-data not installed"))), "espeak-ng-data").absolutePath
+            else lexicon = store.path(v, "lexicon")
         }
         val config = OfflineTtsConfig().apply {
             model = OfflineTtsModelConfig().apply { this.vits = vits; numThreads = ModelChoice.THREADS }
+            ruleFsts = RULES.filter { r -> v.files.any { it.role == r } }.joinToString(",") { store.path(v, it) }
         }
         return OfflineTts(null, config).also { tts = it; ttsVoice = v.id }
     }
@@ -61,7 +62,7 @@ class Speech(private val store: ModelStore, private val models: List<ModelSpec>)
 
     /** Synthétise [text] avec une voix précise. */
     fun synthesize(text: String, voice: ModelSpec, speed: Float = 1f): Pair<FloatArray, Int> {
-        check(espeak() != null) { L("Données de prononciation (espeak-ng) non installées", "Pronunciation data (espeak-ng) not installed") }
+        check(!needsEspeak(voice) || espeak() != null) { L("Données de prononciation (espeak-ng) non installées", "Pronunciation data (espeak-ng) not installed") }
         val t = load(voice)
         val audio = t.generate(text, 0, speed)
         return audio.samples to audio.sampleRate
@@ -73,6 +74,16 @@ class Speech(private val store: ModelStore, private val models: List<ModelSpec>)
 
     companion object {
         const val ESPEAK = "espeak-ng-data"
+
+        /** Lecture des numéros de téléphone, dates et nombres, dans cet ordre (voix à lexique). */
+        private val RULES = listOf("fst-phone", "fst-date", "fst-number")
+
+        /** Une voix sans lexique passe par espeak-ng pour savoir comment prononcer. */
+        fun needsEspeak(voice: ModelSpec) = voice.files.none { it.role == "lexicon" }
+
+        /** Tout ce qu'il faut pour que [voice] parle. */
+        fun needed(models: List<ModelSpec>, voice: ModelSpec?): List<ModelSpec> =
+            if (voice == null) emptyList() else listOfNotNull(models.firstOrNull { it.id == ESPEAK && needsEspeak(voice) }, voice)
 
         /** Voix du catalogue pour [lang], la voix par défaut (`piper-<lang>`) en tête. */
         fun voicesOf(models: List<ModelSpec>, lang: String): List<ModelSpec> =

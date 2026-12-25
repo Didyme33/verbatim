@@ -60,7 +60,7 @@ Versions older than 20 December 2026 were signed with another key: uninstall suc
 | 🌙 **Night notebook** | Light paper-and-ink theme, and its dark counterpart. |
 | 🇬🇧🇫🇷 **English or French** | The interface is in French on a phone set to French, in English otherwise; either can be forced in the settings. |
 
-**12 languages**: French, English, Spanish, German, Italian, Portuguese, Polish, Czech, Slovak, Ukrainian, Dutch, Russian — for transcription, translation (all pairs) and voice.
+**13 languages**: French, English, Spanish, German, Italian, Portuguese, Polish, Czech, Slovak, Ukrainian, Dutch, Russian, Chinese (Mandarin) — for transcription, translation (all pairs) and voice.
 
 ### Privacy
 
@@ -132,7 +132,7 @@ Les versions antérieures au 20/12/2026 étaient signées avec une autre clé : 
 | 🌙 **Carnet de nuit** | Thème papier/encre clair, et son pendant sombre. |
 | 🇫🇷🇬🇧 **Français ou anglais** | L'interface est en français sur un téléphone en français, en anglais sinon ; l'un ou l'autre peut être imposé dans les réglages. |
 
-**12 langues** : français, anglais, espagnol, allemand, italien, portugais, polonais, tchèque, slovaque, ukrainien, néerlandais, russe — en transcription, en traduction (toutes les paires) et en voix.
+**13 langues** : français, anglais, espagnol, allemand, italien, portugais, polonais, tchèque, slovaque, ukrainien, néerlandais, russe, chinois (mandarin) — en transcription, en traduction (toutes les paires) et en voix.
 
 ---
 
@@ -170,14 +170,14 @@ Android arrêtait aussi Verbatim chaque fois qu'il arrêtait Réserve en arrièr
 
 | Rôle | Moteur | Modèle |
 |---|---|---|
-| Transcription en direct | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Kroko streaming (FR, EN, DE, ES) ; Parakeet v3 par pauses pour les autres langues |
-| Transcription finale | sherpa-onnx | NVIDIA Parakeet TDT 0.6B v3 |
+| Transcription en direct | [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) | Kroko streaming (FR, EN, DE, ES) ; Parakeet v3 par pauses pour les autres langues, SenseVoiceSmall pour le chinois |
+| Transcription finale | sherpa-onnx | NVIDIA Parakeet TDT 0.6B v3 ; SenseVoiceSmall (Alibaba) pour le chinois |
 | Précision maximale (option) | sherpa-onnx | Cohere Transcribe 2B |
 | Détection de parole | sherpa-onnx | Silero VAD (+ contrôle de gain automatique) |
-| Langue parlée (détectée) | Verbatim | Parakeet v3 transcrit sans qu'on lui donne la langue ; un classifieur de n-grammes de lettres (`assets/langid.txt`, 250 Ko) lit sa sortie, phrase par phrase ; Kroko de la langue en cours pour le texte en continu |
-| Traduction | [Bergamot](https://github.com/mozilla/translations) (Mozilla, natif) | Modèles Firefox Translations, pivot par l'anglais |
+| Langue parlée (détectée) | Verbatim | Parakeet v3 transcrit sans qu'on lui donne la langue ; un classifieur de n-grammes de lettres (`assets/langid.txt`, 250 Ko) lit sa sortie, phrase par phrase ; Kroko de la langue en cours pour le texte en continu. Si SenseVoice est installé, il écoute chaque phrase d'abord, et n'est gardé que s'il a vraiment entendu du chinois |
+| Traduction | [Bergamot](https://github.com/mozilla/translations) (Mozilla, natif) | Modèles Firefox Translations, pivot par l'anglais ; un petit lexique pour les formules de politesse isolées, entre le chinois et le français ou l'anglais |
 | Traduction « précision max. » (option) | [llama.cpp](https://github.com/ggml-org/llama.cpp) | TranslateGemma 4B (Q4_K_M) |
-| Synthèse vocale | sherpa-onnx | Voix Piper (56 voix, 12 langues) |
+| Synthèse vocale | sherpa-onnx | Voix Piper (58 voix, 13 langues) |
 | Résumé | [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) (GPU ou CPU) | Gemma 4 E2B |
 
 Le catalogue complet (≈ 95 entrées, URL, tailles, empreintes) est généré par `bench-src/gen_catalog.py` dans `app/src/main/assets/catalog.json`.
@@ -191,6 +191,8 @@ Taux d'erreur de mots en français (FLEURS, 20 phrases) :
 | **6,9 %** | 9,8 % | 12,2 % | 16,7 % |
 
 Langue parlée, sur la sortie réelle de Parakeet (30 phrases FLEURS par langue, 12 langues) : **351/360** phrases entières bien reconnues (Whisper tiny, qui écoute l'audio : 307/360) ; suites de phrases en 14 changements de langue, tchèque et slovaque côte à côte : **84/84**.
+
+Chinois (FLEURS, 100 phrases, sur PC) : SenseVoiceSmall se trompe sur **7,3 %** des caractères, 3,5 % sans compter les phrases qui contiennent des chiffres ou des mots en lettres latines. En langue détectée, 60 extraits chinois sur 60 sont reconnus ; dans les 12 autres langues, aucune des 120 phrases entières n'est prise pour du chinois (1 sur 120 pour des extraits de 3 s).
 
 Traduction (chrF moyen sur 110 paires, 100 phrases FLEURS) : **Bergamot 54,3** · Opus-MT 51,7 · NLLB 600M 51,7. Sur le Pixel, Parakeet transcrit environ **12× plus vite que le temps réel**.
 
@@ -274,6 +276,6 @@ Code de Verbatim : GNU GPL v3 (`LICENSE`).
 
 ## Licences des composants
 
-sherpa-onnx, LiteRT-LM et Gemma 4 : Apache 2.0 · llama.cpp : MIT · Bergamot : MPL 2.0. Chaque modèle téléchargé garde sa propre licence (voir sa fiche Hugging Face).
+sherpa-onnx, LiteRT-LM et Gemma 4 : Apache 2.0 · llama.cpp : MIT · Bergamot : MPL 2.0 · SenseVoiceSmall : FunAudioLLM / FunASR, Alibaba Group, [FunASR Model License](https://github.com/QwenAudio/SenseVoice/blob/main/MODEL_LICENSE.md). Les enregistrements de la voix chinoise Xiao Ya sont réservés à un usage non commercial. Chaque modèle téléchargé garde sa propre licence (voir sa fiche Hugging Face).
 
 Extraits audio de test (`app/src/main/assets/corpus/`, `bench-src/corpus/`) : FLEURS (Google), CC BY 4.0 — A. Conneau et al., « FLEURS: Few-shot Learning Evaluation of Universal Representations of Speech », 2022.

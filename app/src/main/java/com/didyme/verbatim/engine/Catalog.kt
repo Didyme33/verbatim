@@ -54,11 +54,11 @@ val LANGUAGE_NAMES: Map<String, String> get() = if (com.didyme.verbatim.Lang.fre
 
 private val NAMES_FR = mapOf(
     "fr" to "Français", "en" to "Anglais", "es" to "Espagnol", "de" to "Allemand", "it" to "Italien", "pt" to "Portugais",
-    "nl" to "Néerlandais", "pl" to "Polonais", "cs" to "Tchèque", "sk" to "Slovaque", "uk" to "Ukrainien", "ru" to "Russe",
+    "nl" to "Néerlandais", "pl" to "Polonais", "cs" to "Tchèque", "sk" to "Slovaque", "uk" to "Ukrainien", "ru" to "Russe", "zh" to "Chinois",
 )
 private val NAMES_EN = mapOf(
     "fr" to "French", "en" to "English", "es" to "Spanish", "de" to "German", "it" to "Italian", "pt" to "Portuguese",
-    "nl" to "Dutch", "pl" to "Polish", "cs" to "Czech", "sk" to "Slovak", "uk" to "Ukrainian", "ru" to "Russian",
+    "nl" to "Dutch", "pl" to "Polish", "cs" to "Czech", "sk" to "Slovak", "uk" to "Ukrainian", "ru" to "Russian", "zh" to "Chinese",
 )
 
 /** Le nom d'un modèle : les voix du catalogue portent leur pays en français (« Amy · États-Unis »). */
@@ -72,5 +72,5 @@ private val PLACES_EN = mapOf(
     "Royaume-Uni" to "United Kingdom", "États-Unis" to "United States", "Mexique" to "Mexico", "Brésil" to "Brazil",
     "Pologne" to "Poland", "Espagne" to "Spain", "Russie" to "Russia", "Tchéquie" to "Czechia", "Slovaquie" to "Slovakia", "Allemagne" to "Germany",
     "France" to "France", "Pays-Bas" to "Netherlands", "Belgique" to "Belgium", "Italie" to "Italy", "Portugal" to "Portugal",
-    "Ukraine" to "Ukraine",
+    "Ukraine" to "Ukraine", "Chine" to "China",
 )

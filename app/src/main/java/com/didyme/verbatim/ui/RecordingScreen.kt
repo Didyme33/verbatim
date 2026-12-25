@@ -63,6 +63,7 @@ fun RecordingScreen(onBack: () -> Unit, onFinished: (Long) -> Unit, onLanguages:
         s.auto -> L("langue détectée · Parakeet", "detected language · Parakeet") + if (s.partialModel != null) " + Kroko" else ""
         s.model!!.startsWith("kroko") -> "live · Kroko"
         s.model!!.startsWith("parakeet") -> "live · Parakeet"
+        s.model == com.didyme.verbatim.engine.ModelChoice.CHINESE -> "live · SenseVoice"
         else -> "live · ${s.model}"
     }
 

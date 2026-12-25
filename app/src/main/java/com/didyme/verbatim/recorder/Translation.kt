@@ -155,7 +155,7 @@ class VoiceService private constructor(context: Context) {
 
     fun canSpeak(lang: String) = missing(lang).isEmpty()
     fun missing(lang: String): List<ModelSpec> =
-        listOfNotNull(translation.models.firstOrNull { it.id == Speech.ESPEAK }, chosen(lang) ?: voices(lang).firstOrNull())
+        Speech.needed(translation.models, chosen(lang) ?: voices(lang).firstOrNull())
             .filterNot(translation.store::isInstalled)
 
     /** Fait entendre [voice] sur une phrase d'exemple de sa langue. */
@@ -219,6 +219,7 @@ class VoiceService private constructor(context: Context) {
             "pl" to "Dzień dobry, jestem głosem, który przeczyta twoje tłumaczenia.",
             "cs" to "Dobrý den, jsem hlas, který vám bude číst překlady.",
             "sk" to "Dobrý deň, som hlas, ktorý vám bude čítať preklady.",
+            "zh" to "您好，我是为您朗读译文的声音。",
             "uk" to "Привіт, я голос, який читатиме ваші переклади.",
             "ru" to "Здравствуйте, я голос, который будет читать ваши переводы.",
         )

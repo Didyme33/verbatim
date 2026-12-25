@@ -57,6 +57,7 @@ private val WORDS = mapOf(
     "sk" to Triple("Hovorte", "Počúvam… ťuknutím ukončíte", "Prekladám…"),
     "uk" to Triple("Говоріть", "Слухаю… торкніться, щоб завершити", "Перекладаю…"),
     "ru" to Triple("Говорите", "Слушаю… нажмите, чтобы закончить", "Перевожу…"),
+    "zh" to Triple("说话", "正在听…… 点按结束", "正在翻译……"),
 )
 
 /** Mode conversation (maquette « Mode conversation ») : moi en bas, l'interlocuteur en haut, retourné. */

@@ -115,12 +115,21 @@ class LanguageTracker(private val id: SpokenLanguage, prior: String?) {
     private var pending: String? = null
     private var pendingIndex = -1
     private var index = -1
+    /** La langue d'avant le chinois, que les n-grammes de lettres ne connaissent pas. */
+    private var beforeChinese: String? = null
 
     /** Langue retenue pour une phrase ; [relabel] : numéro d'une phrase précédente à passer aussi dans [lang]. */
     data class Label(val lang: String?, val relabel: Int? = null)
 
     fun next(text: String): Label {
         index++
+        // Le chinois se reconnaît à son écriture, sans hésitation.
+        if (Chinese.isChinese(text)) {
+            if (current != Chinese.CODE) beforeChinese = current
+            current = Chinese.CODE; pending = null; confirmed = true
+            return Label(Chinese.CODE)
+        }
+        if (current == Chinese.CODE) { current = beforeChinese; confirmed = false }
         val e = id.evidence(text)
         val cur = current
         val best = e.best

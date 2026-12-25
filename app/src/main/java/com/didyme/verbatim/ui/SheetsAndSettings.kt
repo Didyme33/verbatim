@@ -61,7 +61,8 @@ fun ImportSheet(uri: Uri, onDismiss: () -> Unit, onConfirm: (lang: String, auto:
     val model = (if (auto) installed.firstOrNull { it.id == ModelChoice.AUTO } else null) ?: ModelChoice.final(lang, installed)
     val estimate = duration?.let { d -> model?.let { m -> ModelChoice.RTF[m.id]?.let { d * it } } }
 
-    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Ink.Card, dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 16.dp).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Ink.Border)) }) {
+    // Ouverte en entier : avec 13 langues, « Transcrire » tombait sous le bord de l'écran.
+    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = androidx.compose.material3.rememberModalBottomSheetState(skipPartiallyExpanded = true), containerColor = Ink.Card, dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 16.dp).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Ink.Border)) }) {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 28.dp), verticalArrangement = Arrangement.spacedBy(18.dp)) {
             Text(L("Transcrire un fichier", "Transcribe a file"), style = Type.Title.copy(fontSize = 26.sp))
             Row(
@@ -200,7 +201,7 @@ private fun VoicePart(lang: String, models: List<ModelUi>, modifier: Modifier, o
                 val pct = 100 * busy.sumOf { it.present } / busy.sumOf { it.spec.sizeBytes }.coerceAtLeast(1)
                 Text(if (busy.any { it.downloading }) "%d %%".format(pct) else L("en attente", "waiting"), style = small.copy(color = Ink.Busy), modifier = Modifier.padding(vertical = 6.dp))
             }
-            chosen != null && espeak?.installed == true -> Text(modelName(chosen.name).substringBefore(" · "), style = small.copy(color = Ink.Ok), modifier = Modifier.padding(vertical = 6.dp))
+            chosen != null && (espeak?.installed == true || !com.didyme.verbatim.engine.Speech.needsEspeak(chosen)) -> Text(modelName(chosen.name).substringBefore(" · "), style = small.copy(color = Ink.Ok), modifier = Modifier.padding(vertical = 6.dp))
             else -> Text(L("choisir · ", "choose · ") + voice.voices(lang).size, style = small.copy(color = Ink.Accent), modifier = Modifier.padding(vertical = 6.dp))
         }
     }
@@ -217,14 +218,15 @@ private fun VoiceSheet(lang: String, vm: BenchViewModel, models: List<ModelUi>, 
     val speaking by voice.speaking.collectAsState()
     var previewing by remember { mutableStateOf<String?>(null) }
     val chosen = remember(models, settings.voices) { voice.chosen(lang) }
-    val espeak = models.firstOrNull { it.spec.id == com.didyme.verbatim.engine.Speech.ESPEAK }
+    // Les voix chinoises ont leur propre lexique : rien d'autre à installer.
+    val espeak = models.firstOrNull { it.spec.id == com.didyme.verbatim.engine.Speech.ESPEAK }?.takeIf { voice.voices(lang).any(com.didyme.verbatim.engine.Speech::needsEspeak) }
     DisposableEffect(Unit) { onDispose { voice.stop() } }
     ModalBottomSheet(onDismissRequest = onDismiss, containerColor = Ink.Card, dragHandle = { Box(Modifier.padding(top = 12.dp, bottom = 16.dp).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(Ink.Border)) }) {
         Column(Modifier.padding(start = 24.dp, end = 24.dp, bottom = 28.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(L("Voix · ", "Voices · ") + (LANGUAGE_NAMES[lang] ?: lang), style = Type.Title.copy(fontSize = 26.sp))
             Text(
                 L("La voix choisie lit les traductions et parle en mode conversation.", "The chosen voice reads translations and speaks in conversation mode.") +
-                    if (espeak?.installed != true) L(" Les données de prononciation (${mo(espeak?.spec?.sizeBytes ?: 0)}) s'installent avec la première voix.",
+                    if (espeak?.installed == false) L(" Les données de prononciation (${mo(espeak?.spec?.sizeBytes ?: 0)}) s'installent avec la première voix.",
                         " The pronunciation data (${mo(espeak?.spec?.sizeBytes ?: 0)}) installs with the first voice.") else "",
                 style = Type.Small.copy(lineHeight = 20.sp), modifier = Modifier.padding(top = 4.dp, bottom = 10.dp),
             )
@@ -245,7 +247,7 @@ private fun VoiceSheet(lang: String, vm: BenchViewModel, models: List<ModelUi>, 
                         Text(mo(spec.sizeBytes) + if (spec.id == "piper-$lang") L(" · par défaut", " · default") else "", style = Type.Small.copy(fontSize = 12.sp))
                     }
                     when {
-                        m.installed && espeak?.installed == true -> {
+                        m.installed && espeak?.installed != false -> {
                             val playing = previewing == spec.id && speaking != null
                             Text(if (playing) L("Arrêter", "Stop") else L("Écouter", "Listen"), style = Type.Small.copy(color = Ink.Accent),
                                 modifier = Modifier.clickable(role = Role.Button) { if (playing) voice.stop() else { previewing = spec.id; voice.preview(spec) } }.padding(8.dp))
@@ -285,10 +287,13 @@ private fun Card(title: String, m: ModelUi, text: String, vm: BenchViewModel) {
  * NVIDIA donne 5 % en français là où on mesure 10 %).
  */
 private val MEASURED = mapOf("fr" to 10, "en" to 10, "de" to 6, "pl" to 9, "cs" to 25, "sk" to 19)
+/** En chinois, écrit sans espaces, on compte les caractères et non les mots. */
+private const val CHINESE_ERRORS = 7
 private val NVIDIA = mapOf("es" to 3, "it" to 3, "pt" to 5, "nl" to 7, "uk" to 7, "ru" to 6)
 
 private fun quality(lang: String): String? =
-    MEASURED[lang]?.let { L("≈ $it % d'erreurs", "≈ $it% errors") } ?: NVIDIA[lang]?.let { L("≈ $it % (NVIDIA)", "≈ $it% (NVIDIA)") }
+    if (lang == "zh") L("≈ $CHINESE_ERRORS % de caractères faux", "≈ $CHINESE_ERRORS% wrong characters")
+    else MEASURED[lang]?.let { L("≈ $it % d'erreurs", "≈ $it% errors") } ?: NVIDIA[lang]?.let { L("≈ $it % (NVIDIA)", "≈ $it% (NVIDIA)") }
 
 @Composable
 private fun InstallAction(m: ModelUi, vm: BenchViewModel, compact: Boolean = false) {

@@ -23,7 +23,7 @@ interface LiveTranscriber : Closeable {
     companion object {
         fun create(assets: AssetManager, engine: SpeechEngine): LiveTranscriber = when (engine) {
             is StreamingEngine -> StreamingLive(engine)
-            is OfflineEngine -> SegmentedLive(assets, engine, maxSpeechSec = 12f)
+            is OfflineEngine, is WithChinese -> SegmentedLive(assets, engine, maxSpeechSec = 12f)
         }
     }
 }
@@ -95,10 +95,11 @@ class StreamingLive(private val engine: StreamingEngine) : LiveTranscriber {
  * parole (Silero VAD) est transcrit puis étiqueté par [LanguageTracker]. Pour garder le texte en
  * continu, Kroko (un modèle par langue) affiche le partiel dans la langue en cours, et se
  * recharge quand la langue change ; sans Kroko pour cette langue, le partiel est « … ».
+ * Avec [WithChinese], le moteur transcrit aussi le chinois.
  */
 class AutoLive(
     assets: AssetManager,
-    private val engine: OfflineEngine,
+    private val engine: SpeechEngine,
     initial: String?,
     /** Le Kroko d'une langue, ou null s'il n'est pas installé (appelé sur le fil d'inférence). */
     private val streaming: (String) -> StreamingEngine?,

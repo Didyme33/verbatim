@@ -11,6 +11,7 @@ import com.k2fsa.sherpa.onnx.OfflineOmnilingualAsrCtcModelConfig
 import com.k2fsa.sherpa.onnx.OfflineQwen3AsrModelConfig
 import com.k2fsa.sherpa.onnx.OfflineRecognizer
 import com.k2fsa.sherpa.onnx.OfflineRecognizerConfig
+import com.k2fsa.sherpa.onnx.OfflineSenseVoiceModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTransducerModelConfig
 import com.k2fsa.sherpa.onnx.OfflineWhisperModelConfig
 import com.k2fsa.sherpa.onnx.OnlineModelConfig
@@ -85,7 +86,31 @@ class StreamingEngine(private val recognizer: OnlineRecognizer) : SpeechEngine {
     }
 }
 
+/**
+ * Langue détectée, chinois compris : Parakeet v3 ne connaît pas le chinois, SenseVoice écoute donc
+ * chaque phrase d'abord. Sa réponse n'est gardée que si c'est vraiment du chinois ([Chinese.heard]) ;
+ * sinon, la phrase va à Parakeet.
+ */
+class WithChinese(private val main: SpeechEngine, private val chinese: SpeechEngine) : SpeechEngine {
+    private var before = false
+
+    override fun transcribe(samples: FloatArray): String {
+        val zh = chinese.transcribe(samples)
+        before = Chinese.heard(zh, samples.size.toDouble() / SAMPLE_RATE, before)
+        return if (before) zh else main.transcribe(samples)
+    }
+
+    override fun close() { main.close(); chinese.close() }
+}
+
 object Engines {
+    /** Le moteur de la langue détectée : Parakeet, avec SenseVoice pour le chinois s'il est installé. */
+    fun detecting(parakeet: ModelSpec, installed: List<ModelSpec>, store: ModelStore, threads: Int): SpeechEngine {
+        val main = create(parakeet, store, "auto", threads)
+        val zh = installed.firstOrNull { it.id == ModelChoice.CHINESE } ?: return main
+        return try { WithChinese(main, create(zh, store, "auto", threads)) } catch (e: Throwable) { main.close(); throw e }
+    }
+
     /**
      * Construit le moteur. Les paramètres reprennent ceux de bench-src/host_bench.py
      * (API Python de sherpa-onnx), pour que les WER mesurés ici et sur l'hôte soient comparables.
@@ -140,6 +165,11 @@ object Engines {
             }
             "cohere" -> {
                 mc.cohereTranscribe = OfflineCohereTranscribeModelConfig(p("encoder"), p("decoder"), language = language)
+                mc.tokens = p("tokens")
+            }
+            "sensevoice" -> {
+                // Ponctuation et chiffres compris ; « auto » laisse le modèle reconnaître le chinois.
+                mc.senseVoice = OfflineSenseVoiceModelConfig(p("model"), language = language, useInverseTextNormalization = true)
                 mc.tokens = p("tokens")
             }
             "omnilingual" -> {

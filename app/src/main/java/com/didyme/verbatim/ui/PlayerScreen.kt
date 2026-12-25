@@ -39,6 +39,7 @@ import com.didyme.verbatim.data.LibraryDb
 import com.didyme.verbatim.data.Pass
 import com.didyme.verbatim.data.RecordingState
 import com.didyme.verbatim.data.SegmentRow
+import com.didyme.verbatim.engine.Chinese
 import com.didyme.verbatim.engine.LANGUAGE_NAMES
 import com.didyme.verbatim.engine.ModelChoice
 import com.didyme.verbatim.engine.Peaks
@@ -178,11 +179,12 @@ private fun RecordingPlayer(id: Long, startAtMs: Long?, onBack: () -> Unit, onLa
                         DropdownMenuItem({ Text(L("Renommer", "Rename")) }, { menu = false; renaming = true })
                         // Cohere transcrit dans une seule langue : pas pour un enregistrement qui en mêle plusieurs.
                         val cohere = !mixed && recorder.installed().any { it.id == ModelChoice.MAX_PRECISION && r.language in it.languages }
-                        DropdownMenuItem(
+                        // Rien à proposer pour une langue que Cohere ne connaît pas (chinois, tchèque…).
+                        if (mixed || recorder.catalog.any { it.id == ModelChoice.MAX_PRECISION && r.language in it.languages }) DropdownMenuItem(
                             { Text(if (cohere) L("Retranscrire en précision maximale", "Retranscribe at maximum accuracy") else L("Précision maximale : installer Cohere", "Maximum accuracy: install Cohere")) },
                             { menu = false; if (cohere) scope.launch { processor.retranscribe(id, ModelChoice.MAX_PRECISION) } else onLanguages() },
                         )
-                        DropdownMenuItem({ Text(L("Retranscrire (Parakeet)", "Retranscribe (Parakeet)")) }, { menu = false; scope.launch { processor.retranscribe(id, null) } })
+                        DropdownMenuItem({ Text(L("Retranscrire", "Retranscribe") + " (${modelLabel(if (r.autoLanguage) ModelChoice.AUTO else ModelChoice.final(r.language, recorder.installed())?.id ?: ModelChoice.AUTO)})") }, { menu = false; scope.launch { processor.retranscribe(id, null) } })
                         DropdownMenuItem({ Text(L("Partager le texte", "Share the text")) }, { menu = false; shareText(ctx, r.title, segs) })
                         summary?.let { sum -> DropdownMenuItem({ Text(L("Partager le résumé", "Share the summary")) }, { menu = false; shareSummary(ctx, r.title, sum) }) }
                         if (target != null && byId.isNotEmpty()) DropdownMenuItem({ Text(L("Partager le texte bilingue", "Share the bilingual text")) }, { menu = false; shareBilingual(ctx, r.title, segs, byId) })
@@ -206,13 +208,13 @@ private fun RecordingPlayer(id: Long, startAtMs: Long?, onBack: () -> Unit, onLa
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 if (final.isNotEmpty() && live.isNotEmpty()) {
                     Row(Modifier.clip(RoundedCornerShape(16.dp)).border(1.dp, Ink.Border, RoundedCornerShape(16.dp))) {
-                        Segment(L("Finale · ", "Final · ") + modelLabel(r.finalModel), !showLive) { showLive = false }
-                        Segment("Live · ${modelLabel(r.liveModel)}", showLive) { showLive = true }
+                        Segment(L("Finale · ", "Final · ") + writtenBy(r.finalModel, final), !showLive) { showLive = false }
+                        Segment("Live · ${writtenBy(r.liveModel, live)}", showLive) { showLive = true }
                     }
                 } else Text(
                     when {
-                        final.isNotEmpty() -> L("Transcription finale · ", "Final transcription · ") + modelLabel(r.finalModel)
-                        r.liveModel != null -> L("Texte live · ", "Live text · ") + modelLabel(r.liveModel)
+                        final.isNotEmpty() -> L("Transcription finale · ", "Final transcription · ") + writtenBy(r.finalModel, final)
+                        r.liveModel != null -> L("Texte live · ", "Live text · ") + writtenBy(r.liveModel, live)
                         else -> L("Aucun modèle installé pour cette langue", "No model installed for this language")
                     },
                     style = Type.Small.copy(fontSize = 12.sp),
@@ -380,10 +382,17 @@ private fun RecordingPlayer(id: Long, startAtMs: Long?, onBack: () -> Unit, onLa
 private val SPEEDS = listOf(1f, 1.25f, 1.5f, 2f, 0.75f)
 private fun speedLabel(s: Float) = if (s == s.toInt().toFloat()) "%d×".format(s.toInt()) else "%s×".format(s.toString().replace(".", L(",", ".")))
 
+/** Le modèle qui a écrit [segs] : en langue détectée, SenseVoice écrit le chinois à la place de Parakeet. */
+private fun writtenBy(id: String?, segs: List<SegmentRow>): String {
+    val chinese = if (id == ModelChoice.AUTO) segs.count { it.lang == Chinese.CODE } else 0
+    return if (chinese == 0) modelLabel(id) else if (chinese == segs.size) modelLabel(ModelChoice.CHINESE) else "${modelLabel(id)} + ${modelLabel(ModelChoice.CHINESE)}"
+}
+
 private fun modelLabel(id: String?) = when {
     id == null -> "—"
     id.startsWith("kroko") -> "Kroko"
     id.startsWith("parakeet") -> "Parakeet"
+    id == ModelChoice.CHINESE -> "SenseVoice"
     id.startsWith("cohere") -> "Cohere"
     id.startsWith("canary") -> "Canary"
     else -> id
@@ -401,10 +410,13 @@ internal fun Segment(text: String, selected: Boolean, onClick: () -> Unit) {
  * Mot en cours souligné. Faute d'horodatage par mot (à venir), on répartit la durée du segment
  * au prorata du nombre de caractères : juste à un mot près sur une diction régulière.
  */
+/** Un mot, ou un caractère chinois avec la ponctuation qui le suit. */
+private val WORD = Regex("[\\u3400-\\u9FFF][\\u3000-\\u303F\\uFF00-\\uFFEF]*|[^\\s\\u3400-\\u9FFF]+")
+
 private fun underlineCurrentWord(seg: SegmentRow, pos: Long) = buildAnnotatedString {
     val f = ((pos - seg.startMs).toFloat() / (seg.endMs - seg.startMs).coerceAtLeast(1)).coerceIn(0f, 1f)
     val target = (f * seg.text.length).toInt()
-    val words = Regex("\\S+").findAll(seg.text).toList()
+    val words = WORD.findAll(seg.text).toList()
     val w = words.firstOrNull { target <= it.range.last } ?: words.lastOrNull()
     if (w == null) { append(seg.text); return@buildAnnotatedString }
     append(seg.text.substring(0, w.range.first))

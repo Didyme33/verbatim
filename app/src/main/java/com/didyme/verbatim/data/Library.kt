@@ -188,6 +188,16 @@ interface LibraryDao {
     )
     suspend fun search(query: String): List<SearchHit>
 
+    /** Comme [search], pour un texte sans espaces (chinois) : [part] n'importe où dans la phrase. */
+    @Query(
+        """SELECT s.recordingId AS recordingId, r.title AS title, s.startMs AS startMs, s.text AS text, r.createdAt AS createdAt
+           FROM segment s JOIN recording r ON r.id = s.recordingId
+           WHERE instr(s.text, :part) > 0 AND r.conversationWith IS NULL
+             AND s.pass = CASE WHEN EXISTS (SELECT 1 FROM segment x WHERE x.recordingId = s.recordingId AND x.pass = 'FINAL') THEN 'FINAL' ELSE 'LIVE' END
+           ORDER BY r.createdAt DESC, s.startMs""",
+    )
+    suspend fun containing(part: String): List<SearchHit>
+
     @Query("SELECT $PHRASE WHERE s.recordingId = :id ORDER BY s.startMs, s.id") fun phrases(id: Long): Flow<List<Phrase>>
     @Query("SELECT $PHRASE WHERE s.recordingId = :id ORDER BY s.startMs, s.id") suspend fun phrasesNow(id: Long): List<Phrase>
     @Query("SELECT $PHRASE JOIN recording r ON r.id = s.recordingId WHERE r.conversationWith IS NOT NULL ORDER BY s.startMs, s.id") suspend fun allPhrases(): List<Phrase>
