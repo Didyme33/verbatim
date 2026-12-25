@@ -136,14 +136,14 @@ fun LanguagesScreen(vm: BenchViewModel, onBack: () -> Unit, onLab: () -> Unit) {
             HorizontalDivider(color = Ink.Rule)
         }
         models.firstOrNull { it.spec.id == com.didyme.verbatim.recorder.SummaryService.MODEL }?.let { m ->
-            Card(L("Résumé · Gemma 4 E2B", "Summary · Gemma 4 E2B"), m,
-                L("Résume un enregistrement après coup : réunion, note perso ou conversation, dans la langue de votre choix. Sur le GPU du téléphone, environ une minute.",
-                    "Summarizes a recording afterwards: meeting, personal note or conversation, in the language of your choice. About a minute on the phone's GPU."), vm)
+            Card(L("Résumé et traduction · Gemma 4 E2B", "Summary and translation · Gemma 4 E2B"), m,
+                L("Résume un enregistrement après coup : réunion, note perso ou conversation, dans la langue de votre choix. Reprend aussi, phrase par phrase, les traductions de Bergamot.",
+                    "Summarizes a recording afterwards: meeting, personal note or conversation, in the language of your choice. Also improves Bergamot's translations, sentence by sentence."), vm)
         }
         models.firstOrNull { it.spec.id == ChipGemma.ID && (it.installed || com.didyme.verbatim.engine.ModelStore.get(ctx).canInstall(it.spec)) }?.let { m ->
-            Card("Conversation · Gemma, Tensor G6", m,
-                L("Traduit les conversations sur la puce Tensor G6 du téléphone, plus vite que TranslateGemma. À choisir dans les Réglages, ou pendant la conversation.",
-                    "Translates conversations on the phone's Tensor G6 chip, faster than TranslateGemma. Choose it in Settings, or during the conversation."), vm)
+            Card(L("Traduction et résumé · Gemma, Tensor G6", "Translation and summary · Gemma, Tensor G6"), m,
+                L("Le même Gemma, préparé pour la puce Tensor G6 de ce téléphone : il traduit les enregistrements et les conversations, et écrit les résumés. Voir les Réglages.",
+                    "The same Gemma, prepared for this phone's Tensor G6 chip: it translates recordings and conversations, and writes the summaries. See Settings."), vm)
         }
         models.firstOrNull { it.spec.id == com.didyme.verbatim.engine.Llm.ID }?.let { gemma ->
             Card(L("Précision maximale · TranslateGemma", "Maximum accuracy · TranslateGemma"), gemma,
@@ -324,17 +324,21 @@ private fun InstallAction(m: ModelUi, vm: BenchViewModel, compact: Boolean = fal
 
 /** Un de ceux qui peuvent traduire les conversations ; pas encore installé, il mène à l'écran Langues. */
 @Composable
-private fun Choice(t: Translator, chosen: Translator, m: ModelUi?, text: String, enabled: Boolean, onInstall: () -> Unit, onPick: (Translator) -> Unit) {
+private fun Choice(t: Translator, chosen: Translator, m: ModelUi?, text: String, enabled: Boolean, onInstall: () -> Unit, onPick: (Translator) -> Unit) =
+    Choice(t.label, text, t == chosen, m, enabled, onInstall) { onPick(t) }
+
+/** Une ligne à cocher ; [m] : le modèle qu'elle demande, proposé à l'installation s'il manque. */
+@Composable
+private fun Choice(title: String, text: String, on: Boolean, m: ModelUi?, enabled: Boolean, onInstall: () -> Unit, onPick: () -> Unit) {
     val missing = m != null && !m.installed
-    val on = t == chosen
     Row(
         Modifier.fillMaxWidth().heightIn(min = 52.dp)
-            .then(if (missing) Modifier.clickable(role = Role.Button, onClick = onInstall) else Modifier.selectable(selected = on, enabled = enabled, role = Role.RadioButton) { onPick(t) })
+            .then(if (missing) Modifier.clickable(role = Role.Button, onClick = onInstall) else Modifier.selectable(selected = on, enabled = enabled, role = Role.RadioButton, onClick = onPick))
             .padding(vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(t.label, style = Type.Ui.copy(color = if (enabled) Ink.Text else Ink.Muted))
+            Text(title, style = Type.Ui.copy(color = if (enabled) Ink.Text else Ink.Muted))
             Text(text, style = Type.Small.copy(fontSize = 12.sp, lineHeight = 17.sp))
             if (missing) Text(L("À installer · ", "To install · ") + mo(m!!.spec.sizeBytes) + " →", style = Type.Small.copy(fontSize = 12.sp, color = Ink.Accent))
         }
@@ -388,9 +392,24 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
         val translation = remember { com.didyme.verbatim.recorder.TranslationService.get(ctx) }
         val chip = models.firstOrNull { it.spec.id == ChipGemma.ID && (it.installed || translation.store.canInstall(it.spec)) }
         val precise = models.firstOrNull { it.spec.id == com.didyme.verbatim.engine.Llm.ID }
+        val plain = models.firstOrNull { it.spec.id == com.didyme.verbatim.recorder.SummaryService.MODEL }
+        // Au moins un des deux Gemma est là : lui seul peut reprendre les traductions. Sinon, on propose le meilleur pour ce téléphone.
+        val gemma = listOfNotNull(chip, plain).let { all -> all.firstOrNull { it.installed } ?: all.firstOrNull() }
+        gemma?.let { m ->
+            Section(L("Traduction", "Translation"))
+            val first = m.installed && s.gemmaFirst
+            Choice(L("Gemma d'abord", "Gemma first"),
+                L("Bergamot s'affiche tout de suite, puis Gemma remplace phrase par phrase", "Bergamot shows up at once, then Gemma replaces it sentence by sentence") +
+                    (if (chip != null) L(". Sur le Tensor G6 si possible, sinon le Gemma ordinaire.", ". On the Tensor G6 when possible, otherwise the ordinary Gemma.") else ".") +
+                    L(" Bergamot garde le tchèque, le slovaque et ce qui part vers l'ukrainien : il y est meilleur.", " Bergamot keeps Czech, Slovak and anything into Ukrainian, where it does better."),
+                first, m, enabled = true, onLanguages) { prefs.update { it.copy(gemmaFirst = true) } }
+            Choice(L("Bergamot seul", "Bergamot only"), L("Le plus rapide et le plus léger. Passe par l'anglais pour la plupart des langues.", "The fastest and lightest. Goes through English for most languages."),
+                !first, null, enabled = true, onLanguages) { prefs.update { it.copy(gemmaFirst = false) } }
+        }
         if (chip != null || precise?.installed == true) {
             Section("Conversation")
-            Text(L("Qui traduit au début. On peut changer pendant la conversation.", "Who translates at first. You can switch during the conversation."),
+            Text(L("Qui traduit au début. On peut changer pendant la conversation.", "Who translates at first. You can switch during the conversation.") +
+                    (if (chip != null) L(" En tchèque, en slovaque et en ukrainien, Bergamot remplace le Tensor G6 au début.", " In Czech, Slovak and Ukrainian, Bergamot starts instead of the Tensor G6.") else ""),
                 style = Type.Small.copy(lineHeight = 19.sp), modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
             val chosen = Translator.of(s.talkEngine).takeIf { it in translation.translators() } ?: Translator.BERGAMOT
             fun pick(t: Translator) = prefs.update { it.copy(talkEngine = t.code) }
@@ -407,23 +426,22 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
             Choice(Translator.BERGAMOT, chosen, null, L("Le plus léger. Passe par l'anglais pour la plupart des langues.", "The lightest. Goes through English for most languages."), enabled = true, onLanguages, ::pick)
         }
         Section(L("Résumé", "Summary"))
-        Column(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(L("Calcul", "Processor"), style = Type.Ui, modifier = Modifier.weight(1f))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Pill("GPU", s.summaryGpu) { prefs.update { it.copy(summaryGpu = true) } }
-                    Pill("CPU", !s.summaryGpu) { prefs.update { it.copy(summaryGpu = false) } }
-                }
-            }
-            Text(
-                if (s.summaryGpu) L("Le plus rapide. Si un résumé échoue ou que des chiffres semblent altérés, passez en CPU.",
-                    "The fastest. If a summary fails or figures look wrong, switch to CPU.")
-                else L("Plus lent, mais le plus sûr pour les chiffres. Prend environ 750 Mo de plus sur le téléphone.",
-                    "Slower, but the safest for figures. Takes about 750 MB more on the phone."),
-                style = Type.Small.copy(fontSize = 12.sp, lineHeight = 17.sp),
-            )
+        val blocked = chip?.installed == true && translation.chipBlocked()
+        // Avec le seul Gemma du Tensor G6, les deux autres choix demandent d'installer l'ordinaire.
+        val other = plain.takeIf { chip?.installed == true }
+        val onChip = chip?.installed == true && !blocked && (s.summaryChip || plain?.installed != true)
+        chip?.let { m ->
+            Choice("Tensor G6",
+                if (blocked) L("Mis de côté après deux arrêts brutaux. Il sera réessayé demain.", "Set aside after two crashes. It will be tried again tomorrow.")
+                else L("Les longs textes sont lus en plusieurs parties. En cas d'échec, le Gemma ordinaire prend la suite.", "Long texts are read in several parts. If it fails, the ordinary Gemma takes over."),
+                onChip, m, enabled = !blocked, onLanguages) { prefs.update { it.copy(summaryChip = true) } }
         }
-        HorizontalDivider(color = Ink.Rule)
+        Choice(L("Gemma, puce graphique (GPU)", "Gemma, graphics chip (GPU)"),
+            L("Lit de plus longs passages d'un coup. Si des chiffres semblent altérés, passez au processeur.", "Reads longer passages at once. If figures look wrong, switch to the processor."),
+            !onChip && s.summaryGpu, other, enabled = true, onLanguages) { prefs.update { it.copy(summaryChip = false, summaryGpu = true) } }
+        Choice(L("Gemma, processeur (CPU)", "Gemma, processor (CPU)"),
+            L("Plus lent, mais le plus sûr pour les chiffres. Prend environ 750 Mo de plus sur le téléphone.", "Slower, but the safest for figures. Takes about 750 MB more on the phone."),
+            !onChip && !s.summaryGpu, other, enabled = true, onLanguages) { prefs.update { it.copy(summaryChip = false, summaryGpu = false) } }
         val kind = runCatching { com.didyme.verbatim.engine.SummaryKind.valueOf(s.summaryKind) }.getOrDefault(com.didyme.verbatim.engine.SummaryKind.MEETING)
         Line(L("Format proposé", "Default format"), null, kind.label) {
             val all = com.didyme.verbatim.engine.SummaryKind.entries

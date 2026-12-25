@@ -135,7 +135,7 @@ class Conversation private constructor(private val context: Context) : Closeable
                 val text = transcribe(audio, from)
                 if (text.isBlank()) return@launch
                 val (out, by) = translate(text, from, to, 1 - side, _state.value.engine ?: engine)
-                _state.update { it.copy(shown = it.shown + ((1 - side) to Turn(out, text, to, by.code)), said = it.said + Said(side, from, text, to, out, startMs, endMs, by.code)) }
+                _state.update { it.copy(shown = it.shown + ((1 - side) to Turn(out, text, to, translation.codeOf(by))), said = it.said + Said(side, from, text, to, out, startMs, endMs, translation.codeOf(by))) }
                 _state.update { it.copy(working = null) }
                 if (speakAloud && !quiet && voice.canSpeak(to)) voice.say(out, to)
             } catch (e: CancellationException) {
@@ -151,10 +151,10 @@ class Conversation private constructor(private val context: Context) : Closeable
     /** La traduction et celui qui l'a faite : [chosen] s'il est prêt (la phrase s'écrit pour [reader]), sinon un autre ([Translator.serving]). */
     private suspend fun translate(text: String, from: String, to: String, reader: Int, chosen: Translator): Pair<String, Translator> {
         val live = translation.live.value
-        val who = Translator.serving(chosen, live.filterValues { it == LiveGemma.Ready }.keys, live[chosen] is LiveGemma.Loading)
+        val who = Translator.serving(chosen, live.filterValues { it.ready }.keys, live[chosen] is LiveGemma.Loading)
         if (who != Translator.BERGAMOT) {
             val before = _state.value.shown[reader]
-            show(reader, Turn("", text, to, who.code, writing = true))
+            show(reader, Turn("", text, to, translation.codeOf(who), writing = true))
             write(who, text, from, to, reader)?.let { return it to who }
             show(reader, before)
         }
@@ -165,7 +165,7 @@ class Conversation private constructor(private val context: Context) : Closeable
 
     /** La phrase s'écrit sous les yeux de [reader] ; null si [who] n'est pas allé au bout. */
     private suspend fun write(who: Translator, text: String, from: String, to: String, reader: Int) =
-        translation.translateLive(who, text, from, to) { show(reader, Turn(it, text, to, who.code, writing = true)) }
+        translation.translateLive(who, text, from, to) { show(reader, Turn(it, text, to, translation.codeOf(who), writing = true)) }
 
     /** [who] pour les langues [a] et [b], gardé tant que l'écran se voit. */
     fun hold(who: Translator, a: String, b: String) = translation.holdLive(who, a, b)
@@ -186,7 +186,7 @@ class Conversation private constructor(private val context: Context) : Closeable
         _state.update { it.copy(engine = who, redo = toRedo(it.said, who) != null || it.working != null) }
         again = scope.launch {
             try {
-                if (who != Translator.BERGAMOT && translation.live.first { it[who] is LiveGemma.Ready || it[who] is LiveGemma.Failed }[who] is LiveGemma.Failed) return@launch
+                if (who != Translator.BERGAMOT && translation.live.first { it[who].ready || it[who] is LiveGemma.Failed }[who] is LiveGemma.Failed) return@launch
                 // La phrase en cours finit d'abord d'être traduite par l'ancien.
                 _state.first { it.listening == null && it.working == null }
                 val last = toRedo(_state.value.said, who) ?: return@launch
@@ -213,7 +213,7 @@ class Conversation private constructor(private val context: Context) : Closeable
             // Pas allé au bout : l'ancienne traduction reste.
             if (out == null) { show(reader, before); return }
             _state.update { s ->
-                s.copy(shown = s.shown + (reader to Turn(out, last.text, last.to, who.code)), said = s.said.map { if (it === last) it.copy(translated = out, engine = who.code) else it })
+                s.copy(shown = s.shown + (reader to Turn(out, last.text, last.to, translation.codeOf(who))), said = s.said.map { if (it === last) it.copy(translated = out, engine = translation.codeOf(who)) else it })
             }
             _state.update { it.copy(working = null, redo = false) }
             if (speakAloud && !quiet && voice.canSpeak(last.to)) voice.say(out, last.to)

@@ -10,6 +10,33 @@ enum class Translator(val code: String, /** Sur le sélecteur de la conversation
     BERGAMOT("bergamot", "Bergamot", "Bergamot");
 
     companion object {
+        /** Le Gemma ordinaire, qui remplace celui du Tensor G6 : gardé avec les phrases, jamais proposé. */
+        const val PLAIN = "gemma-e2b"
+        /** Bergamot a traduit, et Gemma n'a pas fait mieux : on ne le lui redemande pas. */
+        const val SETTLED = "bergamot-garde"
+
+        /** Reste-t-il à Gemma à reprendre une phrase traduite par [code] (null : pas traduite) ? */
+        fun unsettled(code: String?) = code == null || code == BERGAMOT.code
+
+        /**
+         * Gemma vaut Bergamot dans ce sens. Pas en tchèque, en slovaque ni vers l'ukrainien : mesuré le 25/12/2026 sur
+         * PC (12 phrases FLEURS par sens, chrF), il y perd 6 à 22 points et fait des contresens.
+         */
+        fun gemmaSuits(src: String, tgt: String) = src !in WEAK && tgt !in WEAK && tgt != "uk"
+        private val WEAK = setOf("cs", "sk")
+
+        /** Qui traduit au début d'une conversation entre [a] et [b], quand les Réglages disent [chosen]. */
+        fun starting(chosen: Translator, a: String, b: String) = if (chosen == CHIP && !(gemmaSuits(a, b) && gemmaSuits(b, a))) BERGAMOT else chosen
+
+        /** Qui a traduit une phrase, ou un enregistrement entier ([codes]) : le plus précis l'emporte. */
+        fun name(code: String?) = if (code == PLAIN) "Gemma" else of(code).label
+        fun nameOf(codes: Collection<String>) = when {
+            GEMMA.code in codes -> GEMMA.short
+            CHIP.code in codes -> CHIP.short
+            PLAIN in codes -> "Gemma"
+            else -> BERGAMOT.short
+        }
+
         fun of(code: String?) = entries.firstOrNull { it.code == code } ?: BERGAMOT
 
         /**

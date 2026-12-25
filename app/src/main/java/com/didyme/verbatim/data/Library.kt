@@ -75,7 +75,7 @@ data class TranslationRow(
 
 /**
  * Résumé d'un enregistrement (un seul, le dernier fait), par Gemma 4 E2B via LiteRT-LM.
- * [kind] = SummaryKind.name ; [engine] = "gpu" ou "cpu" ; [sourceHash] = empreinte du texte résumé,
+ * [kind] = SummaryKind.name ; [engine] = "g6", "gpu" ou "cpu" ; [sourceHash] = empreinte du texte résumé,
  * pour signaler qu'une correction ou une retranscription l'a rendu obsolète.
  */
 @Entity(
@@ -157,6 +157,8 @@ interface LibraryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(t: TranslationRow): Long
     @Query("SELECT t.* FROM translation t JOIN segment s ON s.id = t.segmentId WHERE s.recordingId = :id AND t.lang = :lang")
     fun translations(id: Long, lang: String): Flow<List<TranslationRow>>
+    @Query("SELECT t.* FROM translation t JOIN segment s ON s.id = t.segmentId WHERE s.recordingId = :id AND t.lang = :lang")
+    suspend fun translationsNow(id: Long, lang: String): List<TranslationRow>
     @Query("DELETE FROM translation WHERE segmentId = :segmentId") suspend fun clearTranslation(segmentId: Long)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun upsert(s: SummaryRow)

@@ -73,7 +73,7 @@ fun SummaryPane(r: Recording, summary: SummaryRow?, segsHash: Long, hasText: Boo
                 }
                 if (mine.gpu) Text(L("Si le GPU échoue souvent, choisissez CPU dans Réglages › Résumé.", "If the GPU fails often, choose CPU in Settings › Summary."), style = Type.Small.copy(fontSize = 12.sp))
             }
-            mine != null -> Progress(mine.text, mine.progress, mine.step, mine.steps, onStop = svc::stop)
+            mine != null -> Progress(mine.text, mine.progress, mine.step, mine.steps, mine.relay, onStop = svc::stop)
             job != null && summary == null -> Text(L("Un autre résumé est en cours ; celui-ci pourra être lancé ensuite.", "Another summary is in progress; this one can be started afterwards."), style = Type.Small)
             summary != null && !choosing -> Done(r, summary, stale = summary.sourceHash != segsHash, onRedo = { choosing = true }, onKind = { k -> kind = k; start(k) })
             else -> Start(talk, kind, { kind = it; if (!talk) prefs.update { s -> s.copy(summaryKind = it.name) } }, lang, { lang = it }, hasText, svc.installed(), busy = job != null, onStart = { start() }, onInstall = onLanguages,
@@ -138,13 +138,14 @@ private fun Start(talk: Boolean, kind: SummaryKind, onKind: (SummaryKind) -> Uni
 }
 
 @Composable
-private fun Progress(text: String, progress: Float, step: Int, steps: Int, onStop: () -> Unit) {
+private fun Progress(text: String, progress: Float, step: Int, steps: Int, relay: String?, onStop: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(Modifier.fillMaxWidth()) {
             Text(if (text.isEmpty()) L("Lecture du texte…", "Reading the text…") else L("Écriture du résumé…", "Writing the summary…"), style = Type.Ui.copy(fontSize = 13.sp), modifier = Modifier.weight(1f))
             if (steps > 1) Text(L("Partie $step sur $steps", "Part $step of $steps"), style = Type.Time.copy(fontSize = 12.sp))
         }
         LinearProgressIndicator(progress = { progress }, Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)), color = Ink.Accent, trackColor = Ink.Rule, drawStopIndicator = {})
+        relay?.let { Text(it, style = Type.Small.copy(fontSize = 12.sp)) }
     }
     if (text.isNotEmpty()) Text(text, style = Type.Body.copy(fontSize = 17.sp, lineHeight = 25.sp))
     BigButton(L("Arrêter", "Stop"), outlined = true, onClick = onStop)
@@ -173,7 +174,7 @@ private fun Done(r: Recording, s: SummaryRow, stale: Boolean, onRedo: () -> Unit
                 }
             }
         }
-        Text("Gemma 4 · ${s.engine.uppercase()} · %.0f s".format(s.seconds), style = Type.Time)
+        Text((if (s.engine == SummaryService.CHIP) "Tensor G6" else "Gemma 4 · ${s.engine.uppercase()}") + " · %.0f s".format(s.seconds), style = Type.Time)
     }
     if (stale) Text(L("Le texte a changé depuis ce résumé.", "The text has changed since this summary."), style = Type.Small.copy(fontSize = 12.sp, color = Ink.Busy),
         modifier = Modifier.clickable(role = Role.Button, onClickLabel = L("Refaire le résumé", "Redo the summary"), onClick = onRedo).padding(vertical = 4.dp))

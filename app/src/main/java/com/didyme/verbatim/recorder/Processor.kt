@@ -228,7 +228,9 @@ class Processor private constructor(private val context: Context) {
         // Texte final ponctué : on le retraduit (la traduction live, elle, suivait Kroko sans ponctuation).
         dao.get(id)?.translateTo?.let { tgt ->
             publish(id, TRANSLATION, 1.0)
-            runCatching { TranslationService.get(context).fill(id, Pass.FINAL, r.language, tgt) }
+            val translation = TranslationService.get(context)
+            runCatching { translation.fill(id, Pass.FINAL, r.language, tgt) }
+            translation.refine(id, Pass.FINAL, r.language, tgt)
         }
     }
 

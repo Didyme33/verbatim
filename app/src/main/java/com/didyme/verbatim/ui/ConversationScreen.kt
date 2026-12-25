@@ -95,7 +95,7 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
     val live by translation.live.collectAsState()
     val translators = remember(live, s.shown.size) { translation.translators() }
     val choice = translators.size > 1
-    val engine = (s.engine ?: Translator.of(settings.talkEngine)).takeIf { it in translators } ?: Translator.BERGAMOT
+    val engine = (s.engine ?: Translator.starting(Translator.of(settings.talkEngine), settings.pair.first, settings.pair.second)).takeIf { it in translators } ?: Translator.BERGAMOT
     fun close() { session.close(); onBack() }
     // Rien n'a été dit : rien à demander.
     fun leave() { if (s.said.isEmpty()) close() else { session.pause(); asking = true } }
@@ -191,6 +191,7 @@ private fun TranslatorStatus(live: LiveGemma?, chosen: Translator, writing: Bool
             if (redo) it.removeSuffix("…") + L(", puis reprend la phrase", ", then redoes the sentence") else it
         } to true
         writing -> L("Traduit…", "Translating…") to true
+        live == LiveGemma.Plain -> L("Tensor G6 en échec, Gemma ordinaire", "Tensor G6 failed, using regular Gemma") to true
         live == LiveGemma.Ready || chosen == Translator.BERGAMOT -> L("Prêt", "Ready") to false
         else -> "" to false
     }
@@ -259,7 +260,7 @@ private fun Half(
             }
             // Le nom seul en face, dont les libellés ne sont pas traduits.
             if (turn != null && signed && !turn.writing) {
-                val by = Translator.of(turn.engine).label
+                val by = Translator.name(turn.engine)
                 Text(if (side == 0) L("Traduit par $by", "Translated by $by") else by, style = Type.Small.copy(fontSize = 12.sp))
             }
             when {

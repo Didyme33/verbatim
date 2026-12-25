@@ -31,6 +31,31 @@ class TranslatorTest {
         assertEquals(BERGAMOT, Translator.of(null)); assertEquals(BERGAMOT, Translator.of("inconnu"))
     }
 
+    @Test fun gemmaLeavesWeakLanguagesToBergamot() {
+        for ((a, b) in listOf("fr" to "cs", "cs" to "fr", "sk" to "en", "en" to "sk", "fr" to "uk")) assertFalse("$a → $b", Translator.gemmaSuits(a, b))
+        for ((a, b) in listOf("uk" to "fr", "fr" to "en", "zh" to "fr", "pl" to "fr")) assertTrue("$a → $b", Translator.gemmaSuits(a, b))
+        assertEquals(BERGAMOT, Translator.starting(CHIP, "fr", "sk"))
+        assertEquals(BERGAMOT, Translator.starting(CHIP, "uk", "fr")) // l'autre sens est faible
+        assertEquals(CHIP, Translator.starting(CHIP, "fr", "zh"))
+        assertEquals(GEMMA, Translator.starting(GEMMA, "fr", "sk")) // TranslateGemma n'est pas concerné
+    }
+
+    @Test fun whoTranslatedIsNamed() {
+        assertTrue(Translator.unsettled(null)); assertTrue(Translator.unsettled(BERGAMOT.code))
+        for (c in listOf(CHIP.code, GEMMA.code, Translator.PLAIN, Translator.SETTLED)) assertFalse(Translator.unsettled(c))
+        assertEquals("Gemma", Translator.name(Translator.PLAIN))
+        assertEquals("Bergamot", Translator.name(Translator.SETTLED))
+        assertEquals("Tensor G6", Translator.nameOf(listOf(BERGAMOT.code, CHIP.code)))
+        assertEquals("Gemma", Translator.nameOf(listOf(Translator.SETTLED, Translator.PLAIN)))
+        assertEquals("Bergamot", Translator.nameOf(listOf(Translator.SETTLED)))
+    }
+
+    @Test fun endlessAnswersAreSpotted() {
+        assertTrue(ChipGemma.looping("Résumé\n" + "- Le budget est validé.\n".repeat(3)))
+        assertTrue(ChipGemma.looping("Il a dit que " + "c'est bon, ".repeat(8)))
+        assertFalse(ChipGemma.looping("Résumé\nTout va bien.\nDécisions\n—\nActions\n—\nSujets\n—\n- Louer la salle.\n- Louer le camion."))
+    }
+
     @Test fun onlyTheLastSentenceIsRedone() {
         val a = Said(0, "fr", "Bonjour", "sk", "Dobrý deň", 0, 1, CHIP.code)
         val b = Said(1, "sk", "Áno", "fr", "Oui", 2, 3, BERGAMOT.code)

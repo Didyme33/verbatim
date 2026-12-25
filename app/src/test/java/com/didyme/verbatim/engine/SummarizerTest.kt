@@ -27,6 +27,28 @@ class SummarizerTest {
         assertTrue(Summarizer.system(SummaryKind.CONVERSATION, "ru", true).contains("Темы: one bullet"))
     }
 
+    /** Un moteur qui note ce qu'on lui donne. */
+    private class Fake(override val context: Int) : ChatModel {
+        val asked = ArrayList<Int>()
+        override fun chat(system: String, user: String, maxTokens: Int, listener: Llm.Listener?): String { asked += countTokens(system) + countTokens(user) + maxTokens; return "- noté" }
+        override fun countTokens(text: String) = LiteLlm.estimate(text)
+        override fun stats() = Llm.Stats(0, 0.0, 0, 0.0)
+        override fun cancel() {}
+        override fun close() {}
+    }
+
+    @Test
+    fun longTextsFitTheTensorG6() {
+        val french = List(300) { "Nous avons parlé du budget de la semaine prochaine et du local à visiter, numéro $it." }
+        val chinese = List(300) { "我们讨论了下周的预算和要参观的场地，第${it}号。" }
+        for (text in listOf(french, chinese)) for (kind in SummaryKind.entries) {
+            val short = Fake(ChipGemma.CONTEXT); val long = Fake(8192)
+            val parts = Summarizer(short).summarize(text, kind, "fr", sides = true) {}.parts
+            assertTrue("$parts", parts > Summarizer(long).summarize(text, kind, "fr", sides = true) {}.parts)
+            assertTrue("${short.asked}", short.asked.all { it <= ChipGemma.CONTEXT })
+        }
+    }
+
     /** Prompts exacts de l'app, pour les essayer sur PC avec llama-completion (VERBATIM_PROMPTS=dossier contenant transcript.txt). */
     @Test
     fun dumpPrompts() {

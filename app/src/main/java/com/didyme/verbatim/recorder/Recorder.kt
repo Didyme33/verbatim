@@ -136,6 +136,7 @@ class Recorder private constructor(private val context: Context) {
             } catch (e: Exception) {
                 _state.update { it.copy(error = e.toString()) }
             } finally {
+                translation.endLines()
                 withContext(NonCancellable) {
                     // Langue détectée : l'enregistrement prend la langue la plus parlée.
                     if (id != 0L && detect) com.didyme.verbatim.engine.SpokenLanguage.dominant(_state.value.lines.map { it.lang to (it.endSec - it.startSec) })?.let { dao.setLanguage(id, it) }
@@ -171,6 +172,13 @@ class Recorder private constructor(private val context: Context) {
                 .onFailure { e -> _state.update { it.copy(error = L("Traduction indisponible : ", "Translation unavailable: ") + (e.message ?: e)) } }.getOrNull() ?: return@launch
             dao.upsert(com.didyme.verbatim.data.TranslationRow(segmentId = segmentId, lang = tgt, engine = TranslationService.ENGINE_MT, text = t))
             _state.update { if (it.translateTo == tgt) it.copy(translations = it.translations + (index to t)) else it }
+            if (src == tgt) return@launch
+            // Gemma reprend la phrase, si elle n'a pas changé de langue entre-temps.
+            val (better, engine) = translation.refineLine(text, src, tgt) ?: return@launch
+            val s = _state.value
+            if (s.translateTo != tgt || s.lines.getOrNull(index)?.let { it.text == text && (it.lang ?: s.language) == src } != true) return@launch
+            dao.upsert(com.didyme.verbatim.data.TranslationRow(segmentId = segmentId, lang = tgt, engine = engine, text = better))
+            _state.update { if (it.translateTo == tgt) it.copy(translations = it.translations + (index to better)) else it }
         }
     }
 

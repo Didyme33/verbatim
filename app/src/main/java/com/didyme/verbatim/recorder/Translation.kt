@@ -7,11 +7,14 @@ import android.util.Log
 import com.didyme.verbatim.BuildConfig
 import com.didyme.verbatim.data.LibraryDb
 import com.didyme.verbatim.data.Pass
+import com.didyme.verbatim.data.Prefs
 import com.didyme.verbatim.data.TranslationRow
 import com.didyme.verbatim.engine.Bergamot
 import com.didyme.verbatim.engine.Catalog
+import com.didyme.verbatim.engine.ChatModel
 import com.didyme.verbatim.engine.ChipGemma
 import com.didyme.verbatim.engine.ChipGuard
+import com.didyme.verbatim.engine.LiteLlm
 import com.didyme.verbatim.engine.Llm
 import com.didyme.verbatim.engine.ModelSpec
 import com.didyme.verbatim.engine.ModelStore
@@ -24,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.asCoroutineDispatcher
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -31,28 +35,37 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.coroutineContext
 
 /** Retraduction « précision maximale » en cours (TranslateGemma). */
 data class GemmaJob(val recordingId: Long, val lang: String, val done: Int, val total: Int, val error: String? = null)
+
+/** Gemma reprend, phrase par phrase, ce que Bergamot a traduit d'un enregistrement. [chip] : sur le Tensor G6. */
+data class RefineJob(val recordingId: Long, val lang: String, val done: Int, val total: Int, val chip: Boolean, val failed: Boolean = false)
 
 /** Un Gemma pendant une conversation : gardé en mémoire tant qu'elle est à l'écran. */
 sealed interface LiveGemma {
     /** [percent] : null si le moteur ne dit pas où il en est (Tensor G6, une ou deux secondes). */
     data class Loading(val percent: Int?) : LiveGemma
     data object Ready : LiveGemma
+    /** Le Tensor G6 a refusé : le Gemma ordinaire est prêt à sa place. */
+    data object Plain : LiveGemma
     /** Bergamot traduit à sa place ; [memory] : le téléphone n'avait pas la place. */
     data class Failed(val memory: Boolean) : LiveGemma
 }
 
 /**
  * Traduction pour toute l'application : Bergamot (direct et après coup) sur un thread dédié,
- * TranslateGemma (précision maximale, lent) sur un autre. Il n'est chargé qu'une fois : la retraduction d'un
+ * TranslateGemma (précision maximale, lent) sur un autre, Gemma ([ChipGemma]) sur un troisième. Bergamot traduit d'abord,
+ * Gemma reprend ensuite ([refine], [refineLine]). TranslateGemma n'est chargé qu'une fois : la retraduction d'un
  * enregistrement et la conversation se le partagent, phrase par phrase, et le dernier servi le libère. Une conversation
- * peut aussi passer par Gemma sur le Tensor G6 ([ChipGemma]), sur un troisième thread. Les traductions d'un enregistrement
+ * peut aussi passer par Gemma. Les traductions d'un enregistrement
  * sont rangées en base, une par segment et par langue.
  */
 class TranslationService private constructor(context: Context) {
@@ -74,16 +87,35 @@ class TranslationService private constructor(context: Context) {
     @Volatile private var serving: String? = null
     private val activity = context.getSystemService(ActivityManager::class.java)
 
-    /** Gemma sur le Tensor G6, chargé et libéré sur le thread [chipThread] seulement ; [chipHeld] : la conversation en veut. */
+    /** Gemma, chargé et libéré sur le thread [chipThread] seulement ; [chipFor] : qui en a besoin ([TALK], [JOB], [LINES], [SUMMARY]). */
     private val chipThread = Executors.newSingleThreadExecutor { Thread(it, "tensor-g6") }.asCoroutineDispatcher()
     @Volatile private var chip: ChipGemma? = null
-    @Volatile private var chipHeld = false
+    private val chipFor = HashSet<String>()
+    private val chipHeld get() = synchronized(holders) { TALK in chipFor }
+    /** Le Tensor G6 a refusé Gemma : on ne le lui redemande pas avant [retry], ou le prochain lancement. */
+    @Volatile private var chipRefused = false
+    @Volatile private var chipLoading = false
+    /** Gemma écrit un résumé : une conversation qui commence l'interrompt. */
+    @Volatile private var summing = false
+    /** Phrases d'un enregistrement en cours qui attendent Gemma. */
+    private val waiting = AtomicInteger()
+
+    private val _refining = MutableStateFlow<RefineJob?>(null)
+    /** La reprise en cours, ou qui vient d'échouer. */
+    val refining: StateFlow<RefineJob?> = _refining.asStateFlow()
+    private data class Refine(val id: Long, val pass: Pass, val src: String, val tgt: String)
+    private val refines = ArrayDeque<Refine>()
+    private var refiner: Job? = null
+    private var current: Refine? = null
+    /** L'enregistrement qu'on vient d'ouvrir passe devant. */
+    @Volatile private var urgent: Refine? = null
     /** Combien de fois une conversation a demandé TranslateGemma : reconnaît un chargement interrompu puis redemandé. */
     @Volatile private var talks = 0
     /** Celui que la conversation a choisi. */
     @Volatile private var wanted = Translator.BERGAMOT
     private val guard = ChipGuard(File(context.noBackupFilesDir, "tensor-g6"), BuildConfig.VERSION_CODE)
     private val app = context
+    private val prefs = Prefs.get(context)
 
     private val _live = MutableStateFlow<Map<Translator, LiveGemma>>(emptyMap())
     /** Où en est chaque Gemma demandé par la conversation ; absent : pas demandé, ou rendu. */
@@ -99,7 +131,13 @@ class TranslationService private constructor(context: Context) {
     /** Null sur un téléphone sans Tensor G6. */
     val chipSpec get() = models.firstOrNull { it.id == ChipGemma.ID }
     /** Le Tensor G6 a planté deux fois de suite avec Gemma : il est laissé de côté un moment. L'essai en cours ne compte pas. */
-    fun chipBlocked() = Translator.CHIP !in _live.value && guard.blocked()
+    fun chipBlocked() = chip == null && !chipLoading && Translator.CHIP !in _live.value && guard.blocked()
+    private val plainSpec get() = models.firstOrNull { it.id == ChipGemma.PLAIN }
+    private fun chipUsable() = !chipRefused && chipSpec?.let(store::isInstalled) == true && !chipBlocked()
+    /** Un Gemma peut reprendre les traductions de Bergamot : celui du Tensor G6, sinon l'ordinaire. */
+    fun canRefine() = chipUsable() || plainSpec?.let(store::isInstalled) == true
+    /** Ce qu'on garde avec une phrase traduite par [who]. */
+    fun codeOf(who: Translator) = if (who == Translator.CHIP && chip?.plain == true) Translator.PLAIN else who.code
 
     /** Ceux qui peuvent traduire une conversation sur ce téléphone, Bergamot toujours. */
     fun translators(): List<Translator> = Translator.entries.filter {
@@ -181,7 +219,205 @@ class TranslationService private constructor(context: Context) {
     }
 
     /** Un nouvel essai pour [who], s'il avait échoué. */
-    fun retry(who: Translator) = _live.update { if (it[who] is LiveGemma.Failed) it - who else it }
+    fun retry(who: Translator) {
+        if (who == Translator.CHIP) chipRefused = false
+        _live.update { if (it[who] is LiveGemma.Failed) it - who else it }
+    }
+
+    /**
+     * Le Gemma à utiliser, chargé au besoin (thread [chipThread]) : celui du Tensor G6 ; s'il manque ou refuse,
+     * l'ordinaire, quand [orPlain]. Null si aucun n'est possible.
+     */
+    private fun gemma4(orPlain: Boolean): ChipGemma? {
+        chip?.let { return it.takeIf { orPlain || !it.plain } }
+        spare()
+        if (chipUsable()) try {
+            chipLoading = true
+            return ChipGemma(app, store, chipSpec!!, guard).also { chip = it }
+        } catch (e: Throwable) {
+            Log.w("Translation", "Gemma, Tensor G6 : refusé", e)
+            guard.passed() // un refus n'est pas un plantage
+            chipRefused = true
+        } finally { chipLoading = false }
+        val spec = plainSpec?.takeIf { orPlain && store.isInstalled(it) } ?: return null
+        return ChipGemma(app, store, spec, guard).also { chip = it }
+    }
+
+    /** Traduit [text] avec Gemma ; si le Tensor G6 échoue en route, l'ordinaire recommence la phrase. Null : à Bergamot. */
+    private suspend fun askGemma(text: String, src: String, tgt: String, orPlain: Boolean, onText: (String) -> Unit = {}): Pair<String, String>? = withContext(chipThread) {
+        while (true) {
+            val model = gemma4(orPlain) ?: return@withContext null
+            if (model.plain && !ChipGemma.fits(text, src)) return@withContext null
+            try {
+                // Phrase abandonnée en route : inutile de la finir.
+                return@withContext model.translate(text, src, tgt) { if (isActive) onText(it) else model.cancel() }?.let { it to codeOf(Translator.CHIP) }
+            } catch (e: Throwable) {
+                Log.w("Translation", "Gemma, ${if (model.plain) "processeur" else "Tensor G6"}", e)
+                runCatching { model.close() }
+                chip = null
+                if (model.plain) throw e
+                chipRefused = true
+            }
+        }
+        @Suppress("UNREACHABLE_CODE") null
+    }
+
+    private fun takeChip(who: String) { synchronized(holders) { chipFor += who } }
+    /** [who] n'a plus besoin de Gemma : il est libéré si c'était le dernier. */
+    private fun giveChip(who: String) {
+        synchronized(holders) { if (!chipFor.remove(who)) return }
+        scope.launch(chipThread) { if (synchronized(holders) { chipFor.isEmpty() }) { chip?.close(); chip = null } }
+    }
+
+    /**
+     * Gemma reprend la traduction de la passe [pass] vers [tgt], en tâche de fond ; sans effet s'il n'y a rien à
+     * reprendre, si les réglages ne le veulent pas ou si on l'a arrêté. [open] : l'enregistrement est à l'écran, il passe devant.
+     */
+    fun refine(id: Long, pass: Pass, src: String, tgt: String, open: Boolean = false) {
+        if (!prefs.settings.value.gemmaFirst || !canRefine() || !Translator.gemmaSuits("", tgt) || prefs.refineStopped(id, tgt)) return
+        val r = Refine(id, pass, src, tgt)
+        synchronized(refines) {
+            // Une autre langue ou une autre passe du même enregistrement remplace celle qui attendait.
+            refines.removeAll { it.id == id }
+            if (open) refines.addFirst(r) else refines.addLast(r)
+            if (open && current != null && current != r) urgent = r
+            if (refiner?.isActive != true) refiner = scope.launch { refineAll() }
+        }
+    }
+
+    private suspend fun refineAll() {
+        takeChip(JOB)
+        try {
+            while (true) {
+                val r = synchronized(refines) { refines.removeFirstOrNull().also { current = it; if (it == urgent) urgent = null; if (it == null) refiner = null } } ?: return
+                refineOne(r)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Log.w("Translation", "reprise par Gemma", e)
+            synchronized(refines) { refines.clear(); current = null; refiner = null }
+            _refining.update { it?.copy(failed = true) }
+        } finally {
+            giveChip(JOB)
+        }
+    }
+
+    private suspend fun refineOne(r: Refine) {
+        val before = dao.translationsNow(r.id, r.tgt).associateBy { it.segmentId }
+        val segs = dao.segmentsNow(r.id, r.pass).filter { (it.lang ?: r.src).let { l -> l != r.tgt && Translator.gemmaSuits(l, r.tgt) } }
+        val todo = segs.filter { Translator.unsettled(before[it.id]?.engine) }
+        if (todo.isEmpty()) return
+        var done = segs.size - todo.size
+        fun show() { _refining.value = RefineJob(r.id, r.tgt, done, segs.size, chip = chip?.plain?.not() ?: chipUsable()) }
+        show()
+        try {
+            for (seg in todo) {
+                if (!prefs.settings.value.gemmaFirst) return // coupé dans les Réglages entre-temps
+                urgent?.let { u ->
+                    // Reprise plus tard, sauf si c'est le même enregistrement vers une autre langue.
+                    if (u.id != r.id) synchronized(refines) { refines.addLast(r) }
+                    return
+                }
+                val out = askGemma(seg.text, seg.lang ?: r.src, r.tgt, orPlain = true)
+                coroutineContext.ensureActive()
+                if (out != null) dao.upsert(TranslationRow(segmentId = seg.id, lang = r.tgt, engine = out.second, text = out.first))
+                else before[seg.id]?.let { dao.upsert(it.copy(engine = Translator.SETTLED)) }
+                done++
+                show()
+            }
+        } finally {
+            _refining.update { if (it?.failed == true) it else null }
+        }
+    }
+
+    /** Arrête la reprise de [id] vers [tgt] ; ce qui est déjà fait reste. [remember] : elle ne repartira pas seule. */
+    fun stopRefine(id: Long, tgt: String, remember: Boolean = true) {
+        if (remember) prefs.setRefineStopped(id, tgt, true)
+        synchronized(refines) {
+            refines.removeAll { it.id == id }
+            if (current?.id != id) return
+            refiner?.cancel()
+            current = null
+            _refining.value = null
+            refiner = if (refines.isEmpty()) null else scope.launch { refineAll() }
+        }
+    }
+
+    fun refineStopped(id: Long, tgt: String) = prefs.settings.value.gemmaFirst && canRefine() && prefs.refineStopped(id, tgt)
+
+    /** Reprend ce qui avait été arrêté, ou ce qui avait échoué. */
+    fun resumeRefine(id: Long, pass: Pass, src: String, tgt: String) {
+        prefs.setRefineStopped(id, tgt, false)
+        chipRefused = false
+        _refining.value = null
+        refine(id, pass, src, tgt, open = true)
+    }
+
+    /**
+     * Une phrase dite pendant l'enregistrement, reprise par Gemma sur le Tensor G6 ; avec le code de qui l'a traduite.
+     * Pas par l'ordinaire, qui prendrait le processeur à la transcription. Null : la traduction de Bergamot reste ;
+     * s'il a pris du retard, la phrase est laissée à la passe finale.
+     */
+    suspend fun refineLine(text: String, src: String, tgt: String): Pair<String, String>? {
+        if (!prefs.settings.value.gemmaFirst || !chipUsable() || !Translator.gemmaSuits(src, tgt)) return null
+        if (waiting.incrementAndGet() > 4) { waiting.decrementAndGet(); return null }
+        takeChip(LINES)
+        return try { askGemma(text, src, tgt, orPlain = false) } catch (e: CancellationException) { throw e } catch (e: Throwable) { null } finally { waiting.decrementAndGet() }
+    }
+
+    /** L'enregistrement est fini. */
+    fun endLines() = giveChip(LINES)
+
+    /** Le Tensor G6 peut écrire un résumé. */
+    fun chipReady() = chipUsable()
+
+    /** Attend que la conversation ait rendu le Tensor G6. */
+    suspend fun chipFree() { while (chipHeld) delay(500) }
+
+    /**
+     * Gemma sur le Tensor G6, pour un résumé. Il partage le modèle et le fil des traductions, rendu entre deux parties ;
+     * une conversation passe devant ([ChipBusy]). À fermer.
+     */
+    fun chipChat(): ChatModel = object : ChatModel {
+        @Volatile private var stopped = false
+        private var last = Llm.Stats(0, 0.0, 0, 0.0)
+        init { takeChip(SUMMARY) }
+        override val context = ChipGemma.CONTEXT
+
+        override fun chat(system: String, user: String, maxTokens: Int, listener: Llm.Listener?): String = runBlocking(chipThread) {
+            fun check() { if (stopped) throw CancellationException(); if (chipHeld) throw ChipBusy() }
+            summing = true
+            var model: ChipGemma? = null
+            try {
+                check()
+                val m = gemma4(orPlain = false)?.also { model = it } ?: throw IllegalStateException("Tensor G6 indisponible")
+                val read = countTokens(system) + countTokens(user)
+                listener?.onPrompt(0, read)
+                val t0 = System.nanoTime(); var first = 0L; var pieces = 0
+                val out = m.chat(system, user, maxTokens) { p ->
+                    if (first == 0L) first = System.nanoTime()
+                    pieces++; check(); listener?.onPiece(p.toByteArray())
+                }
+                if (out == null) { check(); throw ChipBusy() }
+                last = Llm.Stats(read, (first - t0) / 1e6, pieces, (System.nanoTime() - first) / 1e6)
+                out
+            } catch (e: Throwable) {
+                if (model != null && e !is CancellationException && e !is ChipBusy && e !is ChipGemma.Looping) {
+                    Log.w("Translation", "résumé, Tensor G6", e)
+                    runCatching { chip?.close() }
+                    chip = null
+                    chipRefused = true
+                }
+                throw e
+            } finally { summing = false }
+        }
+
+        override fun countTokens(text: String) = LiteLlm.estimate(text)
+        override fun stats() = last
+        override fun cancel() { stopped = true; if (summing) chip?.cancel() }
+        override fun close() = giveChip(SUMMARY)
+    }
 
     /** Charge [who] pour une conversation entre [a] et [b], et le garde jusqu'à [releaseLive]. Voir [live]. */
     fun holdLive(who: Translator, a: String, b: String) {
@@ -194,16 +430,16 @@ class TranslationService private constructor(context: Context) {
     }
 
     private fun holdChip() {
-        val spec = chipSpec?.takeIf(store::isInstalled) ?: return
-        synchronized(holders) { chipHeld = true; _live.update { if (Translator.CHIP in it) it else it + (Translator.CHIP to LiveGemma.Loading(null)) } }
+        if (chipSpec?.let(store::isInstalled) != true) return
+        synchronized(holders) { chipFor += TALK; _live.update { if (Translator.CHIP in it) it else it + (Translator.CHIP to LiveGemma.Loading(null)) } }
+        if (summing) chip?.cancel()
         scope.launch(chipThread) {
             if (!chipHeld || _live.value[Translator.CHIP] is LiveGemma.Failed) return@launch
             try {
-                if (chip == null) { spare(); chip = ChipGemma(app, store, spec, guard) }
-                showChip(LiveGemma.Ready)
+                val model = gemma4(orPlain = true) ?: throw IllegalStateException("aucun Gemma")
+                showChip(if (model.plain) LiveGemma.Plain else LiveGemma.Ready)
             } catch (e: Throwable) {
-                Log.w("Translation", "Gemma, Tensor G6 : refusé", e)
-                guard.passed() // un refus n'est pas un plantage
+                Log.w("Translation", "Gemma, conversation", e)
                 showChip(LiveGemma.Failed(memory = memory().lowMemory))
             }
         }
@@ -244,9 +480,9 @@ class TranslationService private constructor(context: Context) {
 
     private fun releaseLive(who: Translator) {
         if (who == Translator.CHIP) {
-            synchronized(holders) { chipHeld = false; _live.update { it - who } }
-            chip?.cancel()
-            scope.launch(chipThread) { if (!chipHeld) { chip?.close(); chip = null } }
+            val alone = synchronized(holders) { _live.update { it - who }; chipFor.size == 1 && TALK in chipFor }
+            if (alone) chip?.cancel()
+            giveChip(TALK)
         } else {
             release(TALK)
             synchronized(holders) { if (TALK !in holders) _live.update { it - who } }
@@ -258,23 +494,19 @@ class TranslationService private constructor(context: Context) {
      * Null s'il n'est pas prêt ou n'est pas allé au bout : c'est alors à Bergamot de traduire.
      */
     suspend fun translateLive(who: Translator, text: String, src: String, tgt: String, onText: (String) -> Unit): String? {
-        if (_live.value[who] != LiveGemma.Ready) return null
+        if (!_live.value[who].ready) return null
         return (if (who == Translator.CHIP) translateChip(text, src, tgt, onText) else translateGemma(text, src, tgt, onText)).also { spare() }
     }
 
-    private suspend fun translateChip(text: String, src: String, tgt: String, onText: (String) -> Unit): String? = withContext(chipThread) {
-        val model = chip?.takeIf { chipHeld } ?: return@withContext null
-        try {
-            // Phrase abandonnée en route (on change encore de moteur) : inutile de la finir.
-            model.translate(text, src, tgt) { if (isActive) onText(it) else model.cancel() }
-        } catch (e: Throwable) {
-            // Il ne tient plus : Bergamot prend la suite, jusqu'à ce qu'on le redemande.
-            Log.w("Translation", "Gemma, Tensor G6", e)
-            runCatching { model.close() }
-            chip = null
-            showChip(LiveGemma.Failed(memory = memory().lowMemory))
-            null
-        }
+    private suspend fun translateChip(text: String, src: String, tgt: String, onText: (String) -> Unit): String? = try {
+        if (!chipHeld) null
+        else askGemma(text, src, tgt, orPlain = true, onText)?.first.also { if (chip?.plain == true) showChip(LiveGemma.Plain) }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Throwable) {
+        // Aucun Gemma ne tient plus : Bergamot prend la suite, jusqu'à ce qu'on le redemande.
+        showChip(LiveGemma.Failed(memory = memory().lowMemory))
+        null
     }
 
     private suspend fun translateGemma(text: String, src: String, tgt: String, onText: (String) -> Unit): String? {
@@ -302,6 +534,7 @@ class TranslationService private constructor(context: Context) {
     fun retranslateMax(id: Long, pass: Pass, src: String, tgt: String) {
         val spec = gemmaSpec?.takeIf(store::isInstalled) ?: return
         if (gemmaJob?.isActive == true) return
+        stopRefine(id, tgt, remember = false)
         gemmaJob = scope.launch {
             try {
                 val segs = dao.untranslated(id, pass, tgt, engine = ENGINE_LLM)
@@ -348,6 +581,8 @@ class TranslationService private constructor(context: Context) {
         private const val ROOM_WAIT_MS = 5_000L
         private const val TALK = "conversation"
         private const val JOB = "retraduction"
+        private const val LINES = "enregistrement"
+        private const val SUMMARY = "résumé"
 
         /** Le texte écrit jusqu'ici : un caractère encore incomplet attend sa suite. */
         fun partial(bytes: ByteArray) = String(bytes, Charsets.UTF_8).trimEnd('\uFFFD').trimStart()
@@ -357,7 +592,13 @@ class TranslationService private constructor(context: Context) {
     }
 }
 
+/** Prêt à traduire une phrase de conversation. */
+val LiveGemma?.ready: Boolean get() = this == LiveGemma.Ready || this == LiveGemma.Plain
+
 private class NoMemory : Exception()
+
+/** Une conversation a pris le Tensor G6. */
+class ChipBusy : Exception()
 
 /**
  * Lecture à voix haute (voix Piper) pour toute l'application : une seule phrase à la fois,

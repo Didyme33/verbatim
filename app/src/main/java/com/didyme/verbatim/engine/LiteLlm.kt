@@ -92,12 +92,22 @@ class LiteLlm(
         }
     }
 
-    /** LiteRT-LM n'expose pas son tokeniseur : ≈ 3 caractères par jeton, volontairement pessimiste. */
-    override fun countTokens(text: String): Int = text.length / 3 + 1
+    override fun countTokens(text: String): Int = estimate(text)
 
     override fun stats(): Llm.Stats = last
 
     override fun cancel() { current?.cancelProcess() }
 
     override fun close() = engine.close()
+
+    companion object {
+        /**
+         * LiteRT-LM n'expose pas son tokeniseur : 2,7 caractères par jeton, un seul en chinois ou en japonais. Pessimiste
+         * exprès : mesuré, de 3,0 (tchèque, ukrainien) à 4,7 (anglais), et 1,5 en chinois.
+         */
+        fun estimate(text: String): Int {
+            val wide = text.count { it.code >= 0x2E80 }
+            return wide + (text.length - wide) * 3 / 8 + 1
+        }
+    }
 }

@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.content.FileProvider
 import com.didyme.verbatim.data.LibraryDb
 import com.didyme.verbatim.data.Pass
+import com.didyme.verbatim.data.Prefs
 import com.didyme.verbatim.data.RecordingState
 import com.didyme.verbatim.data.SegmentRow
 import com.didyme.verbatim.engine.Chinese
@@ -101,6 +102,10 @@ private fun RecordingPlayer(id: Long, startAtMs: Long?, onBack: () -> Unit, onLa
     var targetMenu by remember { mutableStateOf(false) }
     var filling by remember { mutableStateOf(false) }
     var refill by remember { mutableIntStateOf(0) }
+    /** Reprises par Gemma arrêtées ou relancées ici : pour relire leur état. */
+    var stops by remember { mutableIntStateOf(0) }
+    val refineJob by svc.refining.collectAsState()
+    val gemmaFirst = Prefs.get(ctx).settings.collectAsState().value.gemmaFirst
     var speakStart by remember { mutableIntStateOf(0) }
     DisposableEffect(Unit) { onDispose { voice.stop() } }
     BackHandler(onBack = onBack)
@@ -139,14 +144,18 @@ private fun RecordingPlayer(id: Long, startAtMs: Long?, onBack: () -> Unit, onLa
     val mixed = langs.size > 1
     /** Langues dont la traduction vers la cible est impossible (modèles manquants). */
     val untranslatable = remember(langs, target) { if (target == null) emptySet() else langs.filter { it != target && !svc.canTranslate(it, target) }.toSet() }
-    // Traduction (Bergamot) des segments qui n'en ont pas encore : rapide, faite d'office.
-    LaunchedEffect(target, pass, segs.size, refill) {
-        if (target != null && svc.canTranslateAny(langs, target)) {
+    // Traduction (Bergamot) des segments qui n'en ont pas encore : rapide, faite d'office. Gemma la reprend ensuite.
+    LaunchedEffect(target, pass, segs.size, refill, gemmaFirst) {
+        if (target == null) return@LaunchedEffect
+        if (svc.canTranslateAny(langs, target)) {
             filling = true
             runCatching { svc.fill(id, pass, r.language, target) }
             filling = false
         }
+        if (segs.isNotEmpty()) svc.refine(id, pass, r.language, target, open = true)
     }
+    val refining = refineJob?.takeIf { it.recordingId == id && it.lang == target }
+    val refineStopped = remember(target, stops) { target != null && svc.refineStopped(id, target) }
     val summaryHash = remember(final, live) { SummaryService.sourceHash(final.ifEmpty { live }.map { it.text }) }
     val spokenIdx = if (tab == "text") speaking?.let { speakStart + it } else null
     val currentIdx = spokenIdx ?: segs.indexOfLast { it.startMs <= pos }.takeIf { it >= 0 && pos <= segs[it].endMs + 400 }
@@ -188,6 +197,8 @@ private fun RecordingPlayer(id: Long, startAtMs: Long?, onBack: () -> Unit, onLa
                         DropdownMenuItem({ Text(L("Retranscrire", "Retranscribe") + " (${modelLabel(if (r.autoLanguage) ModelChoice.AUTO else ModelChoice.final(r.language, recorder.installed())?.id ?: ModelChoice.AUTO)})") }, { menu = false; scope.launch { processor.retranscribe(id, null) } })
                         DropdownMenuItem({ Text(L("Partager le texte", "Share the text")) }, { menu = false; shareText(ctx, r.title, segs) })
                         summary?.let { sum -> DropdownMenuItem({ Text(L("Partager le résumé", "Share the summary")) }, { menu = false; shareSummary(ctx, r.title, sum) }) }
+                        // Reprise arrêtée : la ligne du haut propose de la reprendre, la précision maximale reste ici.
+                        if (target != null && refineStopped && svc.gemmaInstalled()) DropdownMenuItem({ Text(L("Retraduire en précision max.", "Retranslate at max. accuracy")) }, { menu = false; svc.retranslateMax(id, pass, r.language, target) })
                         if (target != null && byId.isNotEmpty()) DropdownMenuItem({ Text(L("Partager le texte bilingue", "Share the bilingual text")) }, { menu = false; shareBilingual(ctx, r.title, segs, byId) })
                         DropdownMenuItem({ Text(L("Partager l'audio", "Share the audio")) }, { menu = false; shareAudio(ctx, audio, r.title) })
                         DropdownMenuItem({ Text(L("Supprimer", "Delete"), color = Ink.Busy) }, { menu = false; confirmDelete = true })
@@ -246,8 +257,14 @@ private fun RecordingPlayer(id: Long, startAtMs: Long?, onBack: () -> Unit, onLa
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Icon(Icons.Arrow, null, Modifier.size(14.dp), tint = Ink.Text)
-                            val engine = listOf(Translator.GEMMA, Translator.CHIP).firstOrNull { e -> trans.any { it.engine == e.code } } ?: Translator.BERGAMOT
-                            Text("${langName(target)} · ${if (filling) L("traduction…", "translating…") else engine.label}", style = Type.Ui.copy(fontSize = 13.sp))
+                            val shownIds = remember(segs) { segs.mapTo(HashSet()) { it.id } }
+                            val by = when {
+                                filling -> L("traduction…", "translating…")
+                                refining?.failed == true -> L("Gemma a échoué", "Gemma failed")
+                                refining != null -> (if (refining.chip) "Tensor G6" else "Gemma") + " · ${refining.done} / ${refining.total}"
+                                else -> Translator.nameOf(trans.filter { it.segmentId in shownIds }.map { it.engine })
+                            }
+                            Text("${langName(target)} · $by", style = Type.Ui.copy(fontSize = 13.sp), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
                             Icon(Icons.ChevronDown, null, Modifier.size(14.dp), tint = Ink.Text)
                         }
                         TargetMenu(targetMenu, { targetMenu = false }, r.language, target, allowNone = true, onPick = ::setTarget, onInstall = onLanguages, includeSource = mixed)
@@ -258,8 +275,16 @@ private fun RecordingPlayer(id: Long, startAtMs: Long?, onBack: () -> Unit, onLa
                             modifier = Modifier.clickable { svc.clearMaxError() })
                         job != null -> Text(L("Précision max. ${job.done}/${job.total} · arrêter", "Max. accuracy ${job.done}/${job.total} · stop"), style = Type.Small.copy(fontSize = 12.sp, color = Ink.Busy),
                             modifier = Modifier.clickable(role = Role.Button) { svc.cancelMax() }.padding(vertical = 8.dp))
+                        refining != null || refineStopped -> Text(
+                            if (refining == null) L("Reprendre", "Resume") else if (refining.failed) L("Réessayer", "Retry") else L("Arrêter", "Stop"),
+                            style = Type.Small.copy(fontSize = 12.sp, color = Ink.Accent, textDecoration = TextDecoration.Underline),
+                            modifier = Modifier.clickable(role = Role.Button) {
+                                if (refining == null || refining.failed) svc.resumeRefine(id, pass, r.language, target) else svc.stopRefine(id, target)
+                                stops++
+                            }.padding(vertical = 8.dp),
+                        )
                         else -> Text(
-                            if (svc.gemmaInstalled()) L("Retraduire en précision max.", "Retranslate at max. accuracy") else L("Précision max. : installer", "Max. accuracy: install"),
+                            if (svc.gemmaInstalled()) L("Précision max.", "Max. accuracy") else L("Précision max. : installer", "Max. accuracy: install"),
                             style = Type.Small.copy(fontSize = 12.sp, color = Ink.Accent, textDecoration = TextDecoration.Underline),
                             modifier = Modifier.clickable(role = Role.Button) {
                                 if (svc.gemmaInstalled()) svc.retranslateMax(id, pass, r.language, target) else onLanguages()
@@ -288,7 +313,10 @@ private fun RecordingPlayer(id: Long, startAtMs: Long?, onBack: () -> Unit, onLa
                 }
             }
             }
-            HorizontalDivider(color = Ink.Rule)
+            Box {
+                HorizontalDivider(color = Ink.Rule)
+                refining?.takeIf { tab == "text" && !it.failed }?.let { Box(Modifier.fillMaxWidth(it.done.toFloat() / it.total).height(3.dp).background(Ink.Accent)) }
+            }
         }
 
         if (tab == "summary") SummaryPane(r, summary, summaryHash, hasText = final.isNotEmpty() || live.isNotEmpty(), onLanguages = onLanguages, modifier = Modifier.weight(1f))

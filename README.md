@@ -54,9 +54,9 @@ Versions older than 20 December 2026 were signed with another key: uninstall suc
 | 🧭 **Detect the language** | The spoken language is recognized on its own, **sentence by sentence**: switch from French to English midway and the transcription follows, and each sentence is translated from its own language. |
 | 📥 **Import** | Audio files shared from another app, language detected or chosen. |
 | 🔁 **Review** | Synchronized playback (the word you hear is underlined), text correction, full-text search across the whole library. |
-| 🌍 **Translate** | Live (split screen original / translation) or afterwards; Original · Translation · Side by side views; optional “maximum accuracy” retranslation. |
+| 🌍 **Translate** | Live (split screen original / translation) or afterwards; Original · Translation · Side by side views; Bergamot translates at once, then **Gemma**, if installed, takes over sentence by sentence (on the Tensor G6 of a Pixel 11 when possible); *Stop* keeps what is done. Optional “maximum accuracy” retranslation. |
 | 🗣️ **Converse** | One tap from the home screen, next to Record. Face-to-face mode: each person has their own mic and language, and the translation is read aloud. When you close it, you choose whether to keep the text in the library (voices are never recorded). Three engines can translate, and you can switch during the conversation, for instance when a sentence was not understood: the last one is then translated again. **Gemma on the Tensor G6** (Pixel 11) answers fast, **TranslateGemma** is made for translation but slower, **Bergamot** is the lightest. The first two avoid the detour through English, and use about 1.3 and 2.5 GB of memory. |
-| 📝 **Summarize** | Structured summary of a meeting, a voice note or a conversation, on the phone's **GPU** (or CPU, your choice). |
+| 📝 **Summarize** | Structured summary of a meeting, a voice note or a conversation, on the **Tensor G6** of a Pixel 11, otherwise on the phone's **GPU** or CPU, your choice. |
 | 🌙 **Night notebook** | Light paper-and-ink theme, and its dark counterpart. |
 | 🇬🇧🇫🇷 **English or French** | The interface is in French on a phone set to French, in English otherwise; either can be forced in the settings. |
 
@@ -126,9 +126,9 @@ Les versions antérieures au 20/12/2026 étaient signées avec une autre clé : 
 | 🧭 **Détecter la langue** | Langue parlée reconnue d'elle-même, **phrase par phrase** : si l'on passe du français à l'anglais en cours de route, la transcription suit, et chaque phrase se traduit depuis sa propre langue. |
 | 📥 **Importer** | Fichiers audio partagés depuis une autre app, langue détectée ou choisie. |
 | 🔁 **Relire** | Lecture synchronisée (le mot entendu est souligné), correction du texte, recherche plein texte dans toute la bibliothèque. |
-| 🌍 **Traduire** | En direct (écran partagé original / traduction) ou après coup ; vues Original · Traduction · Côte à côte ; retraduction « précision maximale » en option. |
+| 🌍 **Traduire** | En direct (écran partagé original / traduction) ou après coup ; vues Original · Traduction · Côte à côte ; Bergamot traduit tout de suite, puis **Gemma**, s'il est installé, reprend phrase par phrase (sur le Tensor G6 d'un Pixel 11 si possible) ; *Arrêter* garde ce qui est fait. Retraduction « précision maximale » en option. |
 | 🗣️ **Converser** | Un appui depuis l'accueil, à côté d'Enregistrer. Mode face à face : chacun son micro, sa langue, et la traduction lue à voix haute. En fermant, vous choisissez de garder ou non le texte dans la bibliothèque (les voix ne sont jamais enregistrées). Trois moteurs peuvent traduire, et l'on en change pendant la conversation, par exemple quand une phrase n'a pas été comprise : la dernière est alors reprise. **Gemma sur le Tensor G6** (Pixel 11) répond vite, **TranslateGemma** est fait pour traduire mais plus lent, **Bergamot** est le plus léger. Les deux premiers évitent le détour par l'anglais, et occupent environ 1,3 et 2,5 Go de mémoire. |
-| 📝 **Résumer** | Résumé structuré d'une réunion, d'une note vocale ou d'une conversation, sur le **GPU** du téléphone (ou le CPU, au choix). |
+| 📝 **Résumer** | Résumé structuré d'une réunion, d'une note vocale ou d'une conversation, sur le **Tensor G6** d'un Pixel 11, sinon sur le **GPU** du téléphone ou le CPU, au choix. |
 | 🌙 **Carnet de nuit** | Thème papier/encre clair, et son pendant sombre. |
 | 🇫🇷🇬🇧 **Français ou anglais** | L'interface est en français sur un téléphone en français, en anglais sinon ; l'un ou l'autre peut être imposé dans les réglages. |
 
@@ -177,9 +177,9 @@ Android arrêtait aussi Verbatim chaque fois qu'il arrêtait Réserve en arrièr
 | Langue parlée (détectée) | Verbatim | Parakeet v3 transcrit sans qu'on lui donne la langue ; un classifieur de n-grammes de lettres (`assets/langid.txt`, 250 Ko) lit sa sortie, phrase par phrase ; Kroko de la langue en cours pour le texte en continu. Si SenseVoice est installé, il écoute chaque phrase d'abord, et n'est gardé que s'il a vraiment entendu du chinois |
 | Traduction | [Bergamot](https://github.com/mozilla/translations) (Mozilla, natif) | Modèles Firefox Translations, pivot par l'anglais ; un petit lexique pour les formules de politesse isolées, entre le chinois et le français ou l'anglais |
 | Traduction « précision max. » (option) | [llama.cpp](https://github.com/ggml-org/llama.cpp) | TranslateGemma 4B (Q4_K_M), après coup ou, au choix, en conversation ; la consigne de chaque sens de traduction reste en mémoire d'une phrase à l'autre |
-| Traduction des conversations sur le Tensor G6 (option) | LiteRT-LM | Gemma 4 E2B préparé par Google pour cette puce ; Bergamot prend la suite en cas d'échec, et la puce est laissée de côté une journée après deux arrêts brutaux |
+| Traduction reprise par Gemma (v0.18, réglable) | LiteRT-LM | Gemma 4 E2B préparé par Google pour le Tensor G6, sinon le Gemma ordinaire sur le processeur ; sinon Bergamot, qui garde aussi le tchèque, le slovaque et ce qui part vers l'ukrainien, où Gemma perd des points de chrF (tchèque 11 à 13, slovaque 8 à 22, vers l'ukrainien 1 à 6) (`Translator.gemmaSuits`). La puce est laissée de côté une journée après deux arrêts brutaux |
 | Synthèse vocale | sherpa-onnx | Voix Piper (58 voix, 13 langues) |
-| Résumé | [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) (GPU ou CPU) | Gemma 4 E2B |
+| Résumé | [LiteRT-LM](https://github.com/google-ai-edge/LiteRT-LM) (Tensor G6, GPU ou CPU) | Gemma 4 E2B ; sur le Tensor G6, 4 096 jetons au lieu de 8 192, donc plus de parties ; le Gemma ordinaire prend la suite s'il échoue |
 
 Le catalogue complet (≈ 95 entrées, URL, tailles, empreintes) est généré par `bench-src/gen_catalog.py` dans `app/src/main/assets/catalog.json`.
 
