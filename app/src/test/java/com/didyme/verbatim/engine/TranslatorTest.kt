@@ -40,6 +40,11 @@ class TranslatorTest {
         assertEquals(GEMMA, Translator.starting(GEMMA, "fr", "sk")) // TranslateGemma n'est pas concerné
     }
 
+    @Test fun regularGemmaTakesThePlaceOfTheChip() {
+        assertEquals("Tensor G6", CHIP.title(chip = true)); assertEquals("Gemma", CHIP.title(chip = false))
+        for (chip in listOf(true, false)) { assertEquals("TranslateGemma", GEMMA.title(chip)); assertEquals("Bergamot", BERGAMOT.title(chip)) }
+    }
+
     @Test fun whoTranslatedIsNamed() {
         assertTrue(Translator.unsettled(null)); assertTrue(Translator.unsettled(BERGAMOT.code))
         for (c in listOf(CHIP.code, GEMMA.code, Translator.PLAIN, Translator.SETTLED)) assertFalse(Translator.unsettled(c))

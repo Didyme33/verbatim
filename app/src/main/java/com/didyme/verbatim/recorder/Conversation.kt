@@ -263,16 +263,22 @@ class Conversation private constructor(private val context: Context) : Closeable
         check(recorder.state.value.phase == RecorderState.Phase.IDLE) { L("Un enregistrement est en cours.", "A recording is in progress.") }
         val chunk = SAMPLE_RATE / 10
         val minBuf = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT)
-        val rec = AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, maxOf(minBuf, chunk * 4 * 8))
-        check(rec.state == AudioRecord.STATE_INITIALIZED) { L("Micro indisponible", "Microphone unavailable") }
+        // Essais sur émulateur (debug seulement), comme dans Recorder : un fichier PCM float 16 kHz tient lieu de micro.
+        val fake = if (com.didyme.verbatim.BuildConfig.DEBUG) context.getExternalFilesDir(null)?.let { java.io.File(it, "fakemic.f32") }?.takeIf { it.exists() } else null
+        val fakeIn = fake?.let { java.io.DataInputStream(it.inputStream().buffered()) }
+        val rec = if (fake != null) null else AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_FLOAT, maxOf(minBuf, chunk * 4 * 8))
+        check(rec == null || rec.state == AudioRecord.STATE_INITIALIZED) { L("Micro indisponible", "Microphone unavailable") }
         val speech = ArrayList<FloatArray>()
         Segmenter(context.assets, maxSpeechSec = 30f, minSilenceSec = 1.0f).use { vad ->
             try {
-                rec.startRecording()
+                rec?.startRecording()
                 val buf = FloatArray(chunk)
                 var total = 0
                 while (isActive && !stopRequested && total < 30 * SAMPLE_RATE) {
-                    val n = rec.read(buf, 0, buf.size, AudioRecord.READ_BLOCKING)
+                    val n = if (fakeIn != null) {
+                        val b = ByteArray(chunk * 4)
+                        java.nio.ByteBuffer.wrap(b, 0, (fakeIn.readNBytes(b, 0, b.size) / 4 * 4).also { if (it == 0) stopRequested = true }).order(java.nio.ByteOrder.LITTLE_ENDIAN).asFloatBuffer().let { f -> f.remaining().also { f.get(buf, 0, it) } }
+                    } else rec!!.read(buf, 0, buf.size, AudioRecord.READ_BLOCKING)
                     if (n <= 0) continue
                     total += n
                     var peak = 0f
@@ -283,7 +289,7 @@ class Conversation private constructor(private val context: Context) : Closeable
                     if (done.isNotEmpty()) break // fin de phrase : 1 s de silence après la parole
                 }
             } finally {
-                rec.stop(); rec.release()
+                rec?.stop(); rec?.release(); fakeIn?.close()
             }
             if (speech.isEmpty()) speech += vad.flush().map { it.samples }
         }

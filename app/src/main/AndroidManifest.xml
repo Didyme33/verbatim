@@ -13,6 +13,11 @@
         android:label="@string/reserve_permission_label"
         android:protectionLevel="signature" />
     <uses-permission android:name="com.didyme.reserve.permission.MODELS" />
+    <!-- Demander à Verbatim de commencer un enregistrement : seulement les applis signées avec la même clé. -->
+    <permission
+        android:name="com.didyme.verbatim.permission.RECORD"
+        android:label="@string/record_permission_label"
+        android:protectionLevel="signature" />
     <queries>
         <package android:name="com.didyme.reserve" />
     </queries>
@@ -59,6 +64,21 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:scheme="content" />
                 <data android:mimeType="audio/*" />
+            </intent-filter>
+        </activity>
+
+        <!-- Commencer un enregistrement à la demande d'une autre appli de la famille. -->
+        <activity
+            android:name=".RecordActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:noHistory="true"
+            android:permission="com.didyme.verbatim.permission.RECORD"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay">
+            <intent-filter>
+                <action android:name="com.didyme.verbatim.action.RECORD" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity>
 

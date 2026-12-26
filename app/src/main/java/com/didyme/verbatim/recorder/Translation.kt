@@ -133,16 +133,19 @@ class TranslationService private constructor(context: Context) {
     /** Le Tensor G6 a planté deux fois de suite avec Gemma : il est laissé de côté un moment. L'essai en cours ne compte pas. */
     fun chipBlocked() = chip == null && !chipLoading && Translator.CHIP !in _live.value && guard.blocked()
     private val plainSpec get() = models.firstOrNull { it.id == ChipGemma.PLAIN }
-    private fun chipUsable() = !chipRefused && chipSpec?.let(store::isInstalled) == true && !chipBlocked()
+    private fun plainInstalled() = plainSpec?.let(store::isInstalled) == true
+    /** Sinon, une conversation passe par le Gemma ordinaire : même place, sous le nom de « Gemma ». */
+    fun chipInstalled() = chipSpec?.let(store::isInstalled) == true
+    private fun chipUsable() = !chipRefused && chipInstalled() && !chipBlocked()
     /** Un Gemma peut reprendre les traductions de Bergamot : celui du Tensor G6, sinon l'ordinaire. */
-    fun canRefine() = chipUsable() || plainSpec?.let(store::isInstalled) == true
+    fun canRefine() = chipUsable() || plainInstalled()
     /** Ce qu'on garde avec une phrase traduite par [who]. */
     fun codeOf(who: Translator) = if (who == Translator.CHIP && chip?.plain == true) Translator.PLAIN else who.code
 
     /** Ceux qui peuvent traduire une conversation sur ce téléphone, Bergamot toujours. */
     fun translators(): List<Translator> = Translator.entries.filter {
         when (it) {
-            Translator.CHIP -> chipSpec?.let(store::isInstalled) == true && !chipBlocked()
+            Translator.CHIP -> if (chipInstalled()) !chipBlocked() else plainInstalled()
             Translator.GEMMA -> gemmaSpec?.let(store::isInstalled) == true
             Translator.BERGAMOT -> true
         }
@@ -430,7 +433,7 @@ class TranslationService private constructor(context: Context) {
     }
 
     private fun holdChip() {
-        if (chipSpec?.let(store::isInstalled) != true) return
+        if (!chipInstalled() && !plainInstalled()) return
         synchronized(holders) { chipFor += TALK; _live.update { if (Translator.CHIP in it) it else it + (Translator.CHIP to LiveGemma.Loading(null)) } }
         if (summing) chip?.cancel()
         scope.launch(chipThread) {

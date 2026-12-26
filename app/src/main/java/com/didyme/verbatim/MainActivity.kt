@@ -184,6 +184,18 @@ class MainActivity : ComponentActivity() {
         handleCaptions(intent)
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (RecordActivity.take()) recordNow()
+    }
+
+    /** L'enregistrement demandé par une autre appli de la famille. Rien de ce qui est en cours n'est interrompu. */
+    private fun recordNow() = when {
+        Recorder.get(this).state.value.phase != RecorderState.Phase.IDLE -> if (stack.last() != Screen.Recording) go(Screen.Recording) else Unit
+        Conversation.current != null -> Toast.makeText(this, L("Une conversation est en cours : ferme-la pour enregistrer", "A conversation is in progress: close it to record"), Toast.LENGTH_LONG).show()
+        else -> { importing = null; captionSheet = false; requestRecording() }
+    }
+
     /** Venu des sous-titres : du panneau, de la notification, ou de la tuile quand il manque quelque chose. */
     private fun handleCaptions(intent: Intent?) {
         fun show(s: Screen) { if (stack.last() != s) go(s) }

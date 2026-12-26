@@ -408,10 +408,12 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
             Choice(L("Bergamot seul", "Bergamot only"), L("Le plus rapide et le plus léger. Passe par l'anglais pour la plupart des langues.", "The fastest and lightest. Goes through English for most languages."),
                 !first, null, enabled = true, onLanguages) { prefs.update { it.copy(gemmaFirst = false) } }
         }
-        if (chip != null || precise?.installed == true) {
+        // Le Gemma ordinaire traduit les conversations tant que celui du Tensor G6 n'est pas installé.
+        val ordinary = plain?.takeIf { it.installed && chip?.installed != true }
+        if (chip != null || precise?.installed == true || ordinary != null) {
             Section("Conversation")
             Text(L("Qui traduit au début. On peut changer pendant la conversation.", "Who translates at first. You can switch during the conversation.") +
-                    (if (chip != null) L(" En tchèque, en slovaque et en ukrainien, Bergamot remplace le Tensor G6 au début.", " In Czech, Slovak and Ukrainian, Bergamot starts instead of the Tensor G6.") else ""),
+                    (if (chip != null || ordinary != null) L(" En tchèque, en slovaque et en ukrainien, Bergamot remplace Gemma au début.", " In Czech, Slovak and Ukrainian, Bergamot starts instead of Gemma.") else ""),
                 style = Type.Small.copy(lineHeight = 19.sp), modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
             val chosen = Translator.of(s.talkEngine).takeIf { it in translation.translators() } ?: Translator.BERGAMOT
             fun pick(t: Translator) = prefs.update { it.copy(talkEngine = t.code) }
@@ -421,6 +423,10 @@ fun SettingsScreen(vm: BenchViewModel, onBack: () -> Unit, onLanguages: () -> Un
                     if (blocked) L("Mis de côté après deux arrêts brutaux. Il sera réessayé demain.", "Set aside after two crashes. It will be tried again tomorrow.")
                     else L("Répond vite, sans passer par l'anglais. Occupe environ 1,3 Go de mémoire.", "Answers fast, without going through English. Uses about 1.3 GB of memory."),
                     enabled = !blocked, onLanguages, ::pick)
+            }
+            ordinary?.let { m ->
+                Choice("Gemma", L("Le Gemma ordinaire, sur le processeur. Traduit sans passer par l'anglais, plus lentement que Bergamot.", "The regular Gemma, on the processor. Translates without going through English, more slowly than Bergamot."),
+                    chosen == Translator.CHIP, m, enabled = true, onLanguages) { pick(Translator.CHIP) }
             }
             precise?.let { m ->
                 Choice(Translator.GEMMA, chosen, m, L("Fait pour traduire, mais plus lent. Occupe environ 2,5 Go de mémoire.", "Made for translation, but slower. Uses about 2.5 GB of memory."), enabled = true, onLanguages, ::pick)

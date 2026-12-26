@@ -9,8 +9,11 @@ enum class Translator(val code: String, /** Sur le sélecteur de la conversation
     GEMMA("gemma", "TranslateGemma", "TranslateGemma"),
     BERGAMOT("bergamot", "Bergamot", "Bergamot");
 
+    /** Son nom sur le sélecteur : sans le Gemma du Tensor G6 ([chip]), l'ordinaire tient sa place. */
+    fun title(chip: Boolean) = if (this == CHIP && !chip) "Gemma" else short
+
     companion object {
-        /** Le Gemma ordinaire, qui remplace celui du Tensor G6 : gardé avec les phrases, jamais proposé. */
+        /** Le Gemma ordinaire, à la place de celui du Tensor G6 quand il manque ou échoue : gardé avec les phrases. */
         const val PLAIN = "gemma-e2b"
         /** Bergamot a traduit, et Gemma n'a pas fait mieux : on ne le lui redemande pas. */
         const val SETTLED = "bergamot-garde"

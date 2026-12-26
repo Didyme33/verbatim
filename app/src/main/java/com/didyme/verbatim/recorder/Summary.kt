@@ -101,7 +101,7 @@ class SummaryService private constructor(context: Context) {
     val spec: ModelSpec? get() = models.firstOrNull { it.id == MODEL }
     /** Le Gemma ordinaire est là. */
     private fun ordinary() = spec?.let(store::isInstalled) == true
-    private fun chip() = Translator.CHIP in translation.translators()
+    private fun chip() = translation.chipInstalled() && !translation.chipBlocked()
     fun installed() = ordinary() || chip()
 
     /** Résume la transcription (finale, sinon live) de [id] ; [gpu] null = réglage courant. */

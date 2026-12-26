@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <!-- La version de mise au point n'a pas la clé de publication : Android refuserait qu'elle déclare les mêmes
+         permissions que les applis de la famille. L'ordre d'enregistrer ne s'essaie donc qu'avec la version publiée. -->
+    <permission android:name="com.didyme.reserve.permission.MODELS" tools:node="remove" />
+    <permission android:name="com.didyme.verbatim.permission.RECORD" tools:node="remove" />
+</manifest>

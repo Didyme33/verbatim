@@ -50,6 +50,7 @@ import com.didyme.verbatim.engine.Translator
 import com.didyme.verbatim.recorder.Conversation
 import com.didyme.verbatim.recorder.ConversationState
 import com.didyme.verbatim.recorder.LiveGemma
+import com.didyme.verbatim.recorder.ready
 import com.didyme.verbatim.recorder.Said
 import com.didyme.verbatim.recorder.TranslationService
 import com.didyme.verbatim.recorder.Turn
@@ -95,6 +96,7 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
     val live by translation.live.collectAsState()
     val translators = remember(live, s.shown.size) { translation.translators() }
     val choice = translators.size > 1
+    val chip = remember(live) { translation.chipInstalled() }
     val engine = (s.engine ?: Translator.starting(Translator.of(settings.talkEngine), settings.pair.first, settings.pair.second)).takeIf { it in translators } ?: Translator.BERGAMOT
     fun close() { session.close(); onBack() }
     // Rien n'a été dit : rien à demander.
@@ -147,10 +149,10 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
                 ) { Icon(if (settings.speakAloud) Icons.Speaker else Icons.SpeakerOff, null, Modifier.size(22.dp), tint = if (settings.speakAloud) Ink.Accent else Ink.Muted) }
             }
             if (choice) {
-                TranslatorSwitch(translators, engine) { e ->
+                TranslatorSwitch(translators, engine, chip) { e ->
                     if (e != engine || live[e] is LiveGemma.Failed) session.use(e, mine, theirs, settings.speakAloud)
                 }
-                TranslatorStatus(live[engine], engine, writing = s.shown.values.any { it.writing } || s.redo && s.working != null, redo = s.redo)
+                TranslatorStatus(live[engine], engine, chip, writing = s.shown.values.any { it.writing } || s.redo && s.working != null, redo = s.redo)
             }
         }
         HorizontalDivider(color = Ink.Border)
@@ -167,7 +169,7 @@ fun ConversationScreen(onBack: () -> Unit, onLanguages: () -> Unit) {
 
 /** Qui traduit : un appui change, et la dernière phrase est reprise (maquette « V-Switch »). */
 @Composable
-private fun TranslatorSwitch(translators: List<Translator>, chosen: Translator, onPick: (Translator) -> Unit) {
+private fun TranslatorSwitch(translators: List<Translator>, chosen: Translator, chip: Boolean, onPick: (Translator) -> Unit) {
     // En très grands caractères, la rangée défile plutôt que de couper les noms.
     Row(Modifier.clip(RoundedCornerShape(19.dp)).background(Ink.Card).border(1.dp, Ink.Border, RoundedCornerShape(19.dp)).horizontalScroll(rememberScrollState())) {
         for (t in translators) {
@@ -176,14 +178,14 @@ private fun TranslatorSwitch(translators: List<Translator>, chosen: Translator, 
                 Modifier.heightIn(min = 38.dp).clip(RoundedCornerShape(19.dp)).background(if (on) Ink.Text else Color.Transparent)
                     .selectable(selected = on, role = Role.RadioButton) { onPick(t) }.padding(horizontal = 14.dp),
                 contentAlignment = Alignment.Center,
-            ) { Text(t.short, style = Type.Ui.copy(fontSize = 13.sp, color = if (on) Ink.Paper else Ink.Text), maxLines = 1) }
+            ) { Text(t.title(chip), style = Type.Ui.copy(fontSize = 13.sp, color = if (on) Ink.Paper else Ink.Text), maxLines = 1) }
         }
     }
 }
 
 /** Où en est celui qu'on a choisi : il se charge, il est prêt, il traduit, ou Bergamot le remplace. */
 @Composable
-private fun TranslatorStatus(live: LiveGemma?, chosen: Translator, writing: Boolean, redo: Boolean) {
+private fun TranslatorStatus(live: LiveGemma?, chosen: Translator, chip: Boolean, writing: Boolean, redo: Boolean) {
     val (text, busy) = when {
         live is LiveGemma.Failed -> (if (live.memory) L("Mémoire insuffisante, Bergamot traduit", "Not enough memory, using Bergamot")
             else L("En échec, Bergamot traduit", "Failed, using Bergamot")) to true
@@ -191,8 +193,8 @@ private fun TranslatorStatus(live: LiveGemma?, chosen: Translator, writing: Bool
             if (redo) it.removeSuffix("…") + L(", puis reprend la phrase", ", then redoes the sentence") else it
         } to true
         writing -> L("Traduit…", "Translating…") to true
-        live == LiveGemma.Plain -> L("Tensor G6 en échec, Gemma ordinaire", "Tensor G6 failed, using regular Gemma") to true
-        live == LiveGemma.Ready || chosen == Translator.BERGAMOT -> L("Prêt", "Ready") to false
+        live == LiveGemma.Plain && chip -> L("Tensor G6 en échec, Gemma ordinaire", "Tensor G6 failed, using regular Gemma") to true
+        live.ready || chosen == Translator.BERGAMOT -> L("Prêt", "Ready") to false
         else -> "" to false
     }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
